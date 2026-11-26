@@ -1,0 +1,212 @@
+<?xml version="1.0"?>
+<!--
+  AutoCobots warehouse - static baseline layout (milestone 1).
+
+  Interior: x in [-8, 8] m, y in [-6, 6] m. Walls 2.5 m high, 0.2 m thick.
+  Three 8 m storage racks (x in [-3, 5]) at y = -2.6, 0.0, 2.6 form two 1.8 m aisles.
+  West staging zone (x < -3) and east cross aisle (x > 5) connect the aisles.
+  Pillars, pallets, an office block and wall-side boxes break symmetry so that
+  scan matching has distinctive features.
+
+  Robot spawn pose is defined in autocobots_gazebo/config/simulation.yaml.
+  Dynamic actors (humans, scripted events) are added in later milestones.
+-->
+<sdf version="1.9">
+  <world name="warehouse">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.75 0.8 0.85 1</background>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.2 -0.9</direction>
+    </light>
+
+    <!-- ===================== Floor ===================== -->
+    <model name="floor">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>17 13</size></plane></geometry>
+          <material><ambient>0.55 0.55 0.5 1</ambient><diffuse>0.55 0.55 0.5 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== Outer walls ===================== -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 6.1 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.4 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.4 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -6.1 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.4 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.4 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>8.1 0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 12.0 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 12.0 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-8.1 0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 12.0 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 12.0 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.78 1</ambient><diffuse>0.8 0.8 0.78 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== Storage racks ===================== -->
+    <model name="rack_a">
+      <static>true</static>
+      <pose>1.0 -2.6 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>8.0 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>8.0 0.8 2.0</size></box></geometry>
+          <material><ambient>0.15 0.3 0.7 1</ambient><diffuse>0.15 0.3 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="rack_b">
+      <static>true</static>
+      <pose>1.0 0.0 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>8.0 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>8.0 0.8 2.0</size></box></geometry>
+          <material><ambient>0.15 0.3 0.7 1</ambient><diffuse>0.15 0.3 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="rack_c">
+      <static>true</static>
+      <pose>1.0 2.6 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>8.0 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>8.0 0.8 2.0</size></box></geometry>
+          <material><ambient>0.15 0.3 0.7 1</ambient><diffuse>0.15 0.3 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== Structural pillars ===================== -->
+    <model name="pillar_nw">
+      <static>true</static>
+      <pose>-4.5 3.0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.4 0.4 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.4 0.4 2.5</size></box></geometry>
+          <material><ambient>0.9 0.8 0.1 1</ambient><diffuse>0.9 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar_sw">
+      <static>true</static>
+      <pose>-4.5 -2.9 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.4 0.4 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.4 0.4 2.5</size></box></geometry>
+          <material><ambient>0.9 0.8 0.1 1</ambient><diffuse>0.9 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar_e">
+      <static>true</static>
+      <pose>7.6 -2.0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.4 0.4 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.4 0.4 2.5</size></box></geometry>
+          <material><ambient>0.9 0.8 0.1 1</ambient><diffuse>0.9 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== Staging zone: pallets and office ===================== -->
+    <model name="pallet_stack_1">
+      <static>true</static>
+      <pose>-7.4 -2.8 0.6 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 1.2 1.2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.0 1.2 1.2</size></box></geometry>
+          <material><ambient>0.55 0.4 0.2 1</ambient><diffuse>0.55 0.4 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pallet_stack_2">
+      <static>true</static>
+      <pose>-7.4 2.2 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 1.0 1.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.0 1.0 1.0</size></box></geometry>
+          <material><ambient>0.55 0.4 0.2 1</ambient><diffuse>0.55 0.4 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="office_block">
+      <static>true</static>
+      <pose>-7.2 5.2 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 1.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.2 1.2 2.5</size></box></geometry>
+          <material><ambient>0.7 0.75 0.8 1</ambient><diffuse>0.7 0.75 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ===================== Wall-side boxes / equipment ===================== -->
+    <model name="box_north">
+      <static>true</static>
+      <pose>2.0 5.5 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 0.6 0.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.0 0.6 0.8</size></box></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="box_south">
+      <static>true</static>
+      <pose>-1.0 -5.6 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 0.5 0.8</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.2 0.5 0.8</size></box></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="box_east">
+      <static>true</static>
+      <pose>7.5 2.8 0.3 0 0 0.4</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.6 0.6 0.6</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.6 0.6 0.6</size></box></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

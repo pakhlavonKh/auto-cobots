@@ -1,0 +1,234 @@
+<?xml version="1.0"?>
+<!--
+  AutoCobots differential-drive AMR.
+
+  Frames (REP-105 / REP-103):
+    base_link   : on the floor, below the midpoint of the wheel axle; x forward, z up
+    laser       : 2D LiDAR optical centre (scan plane)
+    left_wheel / right_wheel : continuous joints (published via /joint_states)
+
+  Gazebo Harmonic systems attached here:
+    DiffDrive            -> /cmd_vel (in), /odom and odom->base_link TF on /tf (out)
+    JointStatePublisher  -> /joint_states
+    OdometryPublisher    -> /ground_truth/odom  (EVALUATION ONLY - never used for localization)
+    gpu_lidar sensor     -> /scan, frame "laser"
+
+  Parameters come from config/robot.yaml (override with params_file:=...).
+-->
+<robot name="autocobot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="params_file" default="../config/robot.yaml"/>
+  <xacro:property name="p" value="${xacro.load_yaml('$(arg params_file)')}"/>
+
+  <xacro:property name="ch" value="${p['chassis']}"/>
+  <xacro:property name="wh" value="${p['wheels']}"/>
+  <xacro:property name="ca" value="${p['casters']}"/>
+  <xacro:property name="li" value="${p['lidar']}"/>
+  <xacro:property name="dr" value="${p['drive']}"/>
+
+  <!-- Derived geometry -->
+  <xacro:property name="chassis_z" value="${ch['ground_clearance'] + ch['height'] / 2.0}"/>
+  <xacro:property name="chassis_top" value="${ch['ground_clearance'] + ch['height']}"/>
+  <xacro:property name="laser_z" value="${chassis_top + li['body_height'] / 2.0}"/>
+  <xacro:property name="scan_max_angle" value="${pi - 2.0 * pi / li['samples']}"/>
+
+  <!-- ===================== Inertia helpers ===================== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m * (y*y + z*z) / 12.0}" ixy="0" ixz="0"
+             iyy="${m * (x*x + z*z) / 12.0}" iyz="0"
+             izz="${m * (x*x + y*y) / 12.0}"/>
+  </xacro:macro>
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia ixx="${m * (3*r*r + h*h) / 12.0}" ixy="0" ixz="0"
+             iyy="${m * (3*r*r + h*h) / 12.0}" iyz="0"
+             izz="${m * r * r / 2.0}"/>
+  </xacro:macro>
+  <xacro:macro name="sphere_inertia" params="m r">
+    <inertia ixx="${0.4 * m * r * r}" ixy="0" ixz="0"
+             iyy="${0.4 * m * r * r}" iyz="0"
+             izz="${0.4 * m * r * r}"/>
+  </xacro:macro>
+
+  <!-- ===================== Materials ===================== -->
+  <material name="chassis_orange"><color rgba="0.95 0.45 0.05 1.0"/></material>
+  <material name="wheel_black"><color rgba="0.1 0.1 0.1 1.0"/></material>
+  <material name="sensor_grey"><color rgba="0.3 0.3 0.35 1.0"/></material>
+
+  <!-- ===================== Base ===================== -->
+  <link name="base_link"/>
+
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis"/>
+    <origin xyz="0 0 ${chassis_z}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="chassis">
+    <visual>
+      <geometry><box size="${ch['length']} ${ch['width']} ${ch['height']}"/></geometry>
+      <material name="chassis_orange"/>
+    </visual>
+    <collision>
+      <geometry><box size="${ch['length']} ${ch['width']} ${ch['height']}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${ch['mass']}"/>
+      <xacro:box_inertia m="${ch['mass']}" x="${ch['length']}" y="${ch['width']}" z="${ch['height']}"/>
+    </inertial>
+  </link>
+
+  <!-- ===================== Drive wheels ===================== -->
+  <xacro:macro name="drive_wheel" params="side y_sign">
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel"/>
+      <origin xyz="0 ${y_sign * wh['separation'] / 2.0} ${wh['radius']}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+    <link name="${side}_wheel">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wh['radius']}" length="${wh['width']}"/></geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${wh['radius']}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <mass value="${wh['mass']}"/>
+        <xacro:cylinder_inertia m="${wh['mass']}" r="${wh['radius']}" h="${wh['width']}"/>
+      </inertial>
+    </link>
+    <gazebo reference="${side}_wheel">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:drive_wheel side="left" y_sign="1"/>
+  <xacro:drive_wheel side="right" y_sign="-1"/>
+
+  <!-- ===================== Passive casters (frictionless spheres) ===================== -->
+  <xacro:macro name="caster" params="name x">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x} 0 ${ca['radius']}" rpy="0 0 0"/>
+    </joint>
+    <link name="${name}">
+      <visual>
+        <geometry><sphere radius="${ca['radius']}"/></geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <geometry><sphere radius="${ca['radius']}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${ca['mass']}"/>
+        <xacro:sphere_inertia m="${ca['mass']}" r="${ca['radius']}"/>
+      </inertial>
+    </link>
+    <gazebo reference="${name}">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:caster name="front_caster" x="${ca['x_offset']}"/>
+  <xacro:caster name="rear_caster" x="${-ca['x_offset']}"/>
+
+  <!-- ===================== 2D LiDAR ===================== -->
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser"/>
+    <origin xyz="${li['x']} ${li['y']} ${laser_z}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="laser">
+    <visual>
+      <geometry><cylinder radius="${li['body_radius']}" length="${li['body_height']}"/></geometry>
+      <material name="sensor_grey"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="${li['body_radius']}" length="${li['body_height']}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${li['mass']}"/>
+      <xacro:cylinder_inertia m="${li['mass']}" r="${li['body_radius']}" h="${li['body_height']}"/>
+    </inertial>
+  </link>
+
+  <gazebo reference="laser">
+    <sensor name="lidar" type="gpu_lidar">
+      <gz_frame_id>laser</gz_frame_id>
+      <topic>/scan</topic>
+      <update_rate>${li['update_rate']}</update_rate>
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>${li['samples']}</samples>
+            <resolution>1</resolution>
+            <min_angle>${-pi}</min_angle>
+            <max_angle>${scan_max_angle}</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>${li['range_min']}</min>
+          <max>${li['range_max']}</max>
+          <resolution>${li['range_resolution']}</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>${li['noise_stddev']}</stddev>
+        </noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- ===================== Gazebo systems ===================== -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wh['separation']}</wheel_separation>
+      <wheel_radius>${wh['radius']}</wheel_radius>
+      <max_linear_velocity>${dr['max_linear_velocity']}</max_linear_velocity>
+      <min_linear_velocity>${-dr['max_linear_velocity']}</min_linear_velocity>
+      <max_angular_velocity>${dr['max_angular_velocity']}</max_angular_velocity>
+      <min_angular_velocity>${-dr['max_angular_velocity']}</min_angular_velocity>
+      <max_linear_acceleration>${dr['max_linear_acceleration']}</max_linear_acceleration>
+      <min_linear_acceleration>${-dr['max_linear_acceleration']}</min_linear_acceleration>
+      <max_angular_acceleration>${dr['max_angular_acceleration']}</max_angular_acceleration>
+      <min_angular_acceleration>${-dr['max_angular_acceleration']}</min_angular_acceleration>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>${dr['odom_publish_frequency']}</odom_publish_frequency>
+    </plugin>
+
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+      <joint_name>left_wheel_joint</joint_name>
+      <joint_name>right_wheel_joint</joint_name>
+    </plugin>
+
+    <!-- Ground-truth pose for evaluation metrics (ATE/RPE). Deliberately uses a
+         separate frame name and a TF topic that is NOT bridged to ROS /tf. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link_ground_truth</robot_base_frame>
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+      <dimensions>2</dimensions>
+      <odom_publish_frequency>${dr['odom_publish_frequency']}</odom_publish_frequency>
+    </plugin>
+  </gazebo>
+
+</robot>

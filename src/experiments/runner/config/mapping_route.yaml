@@ -1,0 +1,23 @@
+# Mapping route for the warehouse world (autocobots_gazebo/worlds/warehouse.sdf).
+# Waypoints are [x, y] in the ODOM frame (= spawn pose; spawn is world (-6.0, -1.3), yaw 0).
+# World coordinates are given in comments. The route loops around rack_b first
+# (loop closure), then covers the outer aisles and returns to the start.
+# tests/simulation/worlds/test_world.py checks every segment clears static obstacles.
+controller:
+  max_linear: 0.4
+  max_angular: 0.8
+  k_linear: 0.8
+  k_angular: 1.8
+  position_tolerance: 0.15
+  rotate_in_place_threshold: 0.35
+
+waypoints:
+  - [12.5, 0.0]    # world ( 6.5, -1.3)  east end of south-middle aisle
+  - [12.5, 2.6]    # world ( 6.5,  1.3)
+  - [0.0,  2.6]    # world (-6.0,  1.3)  west end of north-middle aisle
+  - [0.0,  0.0]    # world (-6.0, -1.3)  back at start -> loop closure around rack_b
+  - [0.0, -3.1]    # world (-6.0, -4.4)
+  - [12.5, -3.1]   # world ( 6.5, -4.4)  south aisle
+  - [12.5, 5.8]    # world ( 6.5,  4.5)  east cross aisle, full length
+  - [0.5,  5.8]    # world (-5.5,  4.5)  north aisle
+  - [0.0,  0.0]    # world (-6.0, -1.3)  return to start

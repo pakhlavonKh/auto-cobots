@@ -1,0 +1,40 @@
+# AutoCobots dev container.
+#
+# Windows 11 + Docker Desktop (WSL2 backend): GUI apps (Gazebo, RViz2) are shown
+# through WSLg using the default mount paths below.
+# Native Linux: create docker/.env with
+#   X11_SOCKET=/tmp/.X11-unix
+#   WSLG_DIR=/tmp/autocobots-nowslg
+# and run `xhost +local:` once per session.
+#
+#   docker compose -f docker/docker-compose.yml up -d --build
+#   docker compose -f docker/docker-compose.yml exec autocobots bash
+name: autocobots
+
+services:
+  autocobots:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: autocobots:jazzy
+    container_name: autocobots
+    stdin_open: true
+    tty: true
+    command: sleep infinity
+    environment:
+      DISPLAY: ${DISPLAY_OVERRIDE:-:0}
+      WAYLAND_DISPLAY: wayland-0
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      PULSE_SERVER: unix:/mnt/wslg/PulseServer
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      # Set to 1 if Gazebo/RViz fail to create an OpenGL context.
+      LIBGL_ALWAYS_SOFTWARE: ${LIBGL_ALWAYS_SOFTWARE:-0}
+    volumes:
+      - ..:/autocobots
+      - colcon:/colcon
+      - ${X11_SOCKET:-/run/desktop/mnt/host/wslg/.X11-unix}:/tmp/.X11-unix
+      - ${WSLG_DIR:-/run/desktop/mnt/host/wslg}:/mnt/wslg
+    shm_size: 1gb
+
+volumes:
+  colcon:

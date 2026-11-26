@@ -1,0 +1,18 @@
+# Expected ROS 2 interfaces for milestone 1 (Gazebo + LiDAR + odometry + SLAM).
+# min_rate_hz is measured in wall-clock time; keep thresholds conservative because
+# the simulator may run below real time on software rendering.
+topics:
+  /clock:        {type: rosgraph_msgs/msg/Clock,     min_rate_hz: 10.0}
+  /scan:         {type: sensor_msgs/msg/LaserScan,   min_rate_hz: 3.0}
+  /odom:         {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /tf:           {type: tf2_msgs/msg/TFMessage,      min_rate_hz: 8.0}
+  /joint_states: {type: sensor_msgs/msg/JointState,  min_rate_hz: 3.0}
+  /map:          {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.1}
+  /cmd_vel:      {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # existence only
+  /robot_description: {type: std_msgs/msg/String,    min_rate_hz: 0.0}
+
+transforms:
+  - [map, odom]          # SLAM Toolbox
+  - [odom, base_link]    # Gazebo DiffDrive (wheel odometry)
+  - [base_link, laser]   # robot_state_publisher (URDF fixed joint)
+  - [map, laser]         # full chain

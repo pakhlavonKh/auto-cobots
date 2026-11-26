@@ -105,3 +105,72 @@ An autonomous collaborative robot (cobot) system designed for dynamic human-awar
 - **`src/safety_control`**: Multi-tiered safety stack featuring deterministic safety envelopes, dynamic risk assessment, behavior profiles, Nav2 controllers, and explainable safety decisions.
 - **`src/control_center`**: Central operator dashboard featuring FastAPI backend, React + roslibjs frontend, and rosbridge integration.
 - **`src/experiments`**: Experiment runner, benchmarking suite, baselines, and standardized safety/efficiency evaluation metrics.
+
+---
+
+## 🛠️ Milestone 1 — Quick Start (Gazebo + LiDAR + Baseline SLAM)
+
+Verified environment: **WSL2 Ubuntu 24.04.5 LTS**, **ROS 2 Jazzy (`0.11.0`)**, **Gazebo Harmonic (`8.15.0`)**, **`slam_toolbox` (`2.8.5`)**, **`navigation2` (`1.3.14`)**.
+
+- Architecture, topics & TF frames: [doc/architecture/milestone-1-vertical-slice.md](doc/architecture/milestone-1-vertical-slice.md)
+- WSL2 installed packages & setup record: [doc/user-guide/wsl2-ubuntu24-setup.md](doc/user-guide/wsl2-ubuntu24-setup.md)
+
+### 1. Build & Test Inside WSL2 (`Ubuntu-24.04`)
+
+Open an `Ubuntu-24.04` WSL2 terminal:
+
+```bash
+cd "/mnt/d/Uni/Graduation Project/AutoCobots"
+bash scripts/build.sh
+source ~/.cache/autocobots/install/setup.bash
+bash scripts/test.sh -v
+```
+
+*(When `REPO_ROOT` is under `/mnt/*`, `scripts/build.sh` automatically places colcon build/install artifacts in `~/.cache/autocobots/` on Linux ext4 to avoid DrvFs permission issues and spaces in paths. Optional Docker usage is also available via `docker/docker-compose.yml`.)*
+
+### 2. Run the Warehouse + SLAM Demonstration
+
+**Interactive mode (Gazebo GUI + RViz2 + manual teleop):**
+
+```bash
+# Terminal 1 (WSL2)
+ros2 launch autocobots_runner mapping_demo.launch.py
+
+# Terminal 2 (WSL2)
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+**Autonomous scripted mapping route (Gazebo GUI + RViz2):**
+
+```bash
+ros2 launch autocobots_runner mapping_demo.launch.py drive:=true
+```
+
+**Headless mode (no GUI windows):**
+
+```bash
+ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true
+```
+
+### 3. Save & Reproduce a Generated Map
+
+While a mapping session is running:
+
+```bash
+bash scripts/save_map.sh warehouse
+```
+
+This writes `map.pgm`, `map.yaml`, `posegraph.{posegraph,data}`, and `run_info.yaml` under `data/results/maps/warehouse_<timestamp>/`. Reproduce the saved map in RViz2 / `nav2_map_server`:
+
+```bash
+ros2 launch autocobots_slam view_map.launch.py map:="/mnt/d/Uni/Graduation Project/AutoCobots/data/results/maps/<run_dir>/map.yaml"
+```
+
+### 4. End-to-End Automated Verification
+
+Run the automated headless smoke test (launches simulation + SLAM + scripted route, checks all 8 ROS 2 topics/types/rates and all 4 TF links via `slice_check`, completes the 9-waypoint warehouse loop, saves the map & pose graph, and verifies mapped area via `map_stats`):
+
+```bash
+bash scripts/smoke_test.sh
+```
+

@@ -1,0 +1,41 @@
+# AutoCobots AMR — physical and sensor parameters.
+# Consumed by urdf/autocobot.urdf.xacro via xacro.load_yaml().
+# Units: SI (m, kg, s, rad). base_link is on the floor, directly below the wheel axle centre.
+
+chassis:
+  length: 0.50
+  width: 0.40
+  height: 0.15
+  ground_clearance: 0.04
+  mass: 15.0
+
+wheels:
+  radius: 0.08
+  width: 0.04
+  separation: 0.46        # distance between wheel centres (track width)
+  mass: 1.0
+
+casters:
+  radius: 0.04            # sphere centre is placed at z=radius so casters and wheels both touch z=0
+  x_offset: 0.20          # front caster at +x_offset, rear caster at -x_offset
+  mass: 0.3
+
+lidar:
+  x: 0.15                 # mount position relative to base_link
+  y: 0.0
+  body_radius: 0.035
+  body_height: 0.05
+  mass: 0.2
+  update_rate: 10.0       # Hz
+  samples: 360            # beams per revolution (1 deg resolution)
+  range_min: 0.12
+  range_max: 12.0
+  range_resolution: 0.01
+  noise_stddev: 0.01      # gaussian range noise [m]
+
+drive:
+  max_linear_velocity: 1.0
+  max_angular_velocity: 2.0
+  max_linear_acceleration: 1.0
+  max_angular_acceleration: 3.0
+  odom_publish_frequency: 30.0

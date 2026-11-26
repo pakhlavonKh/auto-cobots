@@ -16,6 +16,10 @@ build/
 # Only ignore colcon_logs if created:
 log/build_*/
 log/latest_*
+log/latest
+log/colcon/
+*.egg-info/
+.pytest_cache/
 
 # Node / Web Frontend
 node_modules/
@@ -33,6 +37,9 @@ data/synthetic/*
 !data/synthetic/.gitkeep
 data/rosbags/*
 !data/rosbags/.gitkeep
+# Generated maps and automated run outputs (reproducible from code + configs)
+data/results/maps/
+data/results/smoke/
 
 # Model weights and checkpoints
 models/checkpoints/*

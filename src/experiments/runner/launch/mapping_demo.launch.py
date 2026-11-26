@@ -1,0 +1,72 @@
+"""Milestone-1 demonstration: Gazebo warehouse + AMR + LiDAR + SLAM Toolbox + RViz2.
+
+  ros2 launch autocobots_runner mapping_demo.launch.py              # GUI, drive with teleop
+  ros2 launch autocobots_runner mapping_demo.launch.py drive:=true  # GUI, scripted route
+  ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true
+"""
+
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    gazebo_share = get_package_share_directory('autocobots_gazebo')
+    slam_share = get_package_share_directory('autocobots_slam')
+    runner_share = get_package_share_directory('autocobots_runner')
+
+    headless = LaunchConfiguration('headless')
+    rviz = LaunchConfiguration('rviz')
+    drive = LaunchConfiguration('drive')
+
+    sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(gazebo_share, 'launch', 'sim.launch.py')),
+        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world')}.items(),
+    )
+
+    slam = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'slam.launch.py')),
+        launch_arguments={'use_sim_time': 'true'}.items(),
+    )
+
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        arguments=['-d', os.path.join(slam_share, 'rviz', 'mapping.rviz')],
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(rviz),
+    )
+
+    driver = Node(
+        package='autocobots_runner',
+        executable='waypoint_drive',
+        name='waypoint_drive',
+        output='screen',
+        parameters=[{'route_file': LaunchConfiguration('route_file'),
+                     'use_sim_time': True}],
+        condition=IfCondition(drive),
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument('headless', default_value='false',
+                              description='Run Gazebo server only (no Gazebo GUI)'),
+        DeclareLaunchArgument('rviz', default_value='true', description='Start RViz2'),
+        DeclareLaunchArgument('drive', default_value='false',
+                              description='Follow the scripted mapping route'),
+        DeclareLaunchArgument('world', default_value='warehouse.sdf'),
+        DeclareLaunchArgument('route_file',
+                              default_value=os.path.join(runner_share, 'config',
+                                                         'mapping_route.yaml')),
+        sim,
+        # Give Gazebo time to load and the robot to spawn before SLAM starts consuming TF.
+        TimerAction(period=5.0, actions=[slam]),
+        rviz_node,
+        TimerAction(period=8.0, actions=[driver]),
+    ])

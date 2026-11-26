@@ -1,0 +1,24 @@
+"""Shared pytest configuration.
+
+Tests run against the source tree (no colcon build required), so they can be
+executed with `python3 -m pytest tests` inside the dev container or on any
+machine with the Python dependencies (pytest, PyYAML, xacro for URDF tests).
+"""
+
+import os
+import sys
+
+import pytest
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+# Make ament_python packages importable without installing them.
+for pkg_dir in ('src/experiments/runner',):
+    path = os.path.join(REPO_ROOT, pkg_dir)
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+
+@pytest.fixture(scope='session')
+def repo_root() -> str:
+    return REPO_ROOT
