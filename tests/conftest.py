@@ -13,7 +13,7 @@ import pytest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 # Make ament_python packages importable without installing them.
-for pkg_dir in ('src/experiments/runner',):
+for pkg_dir in ('src/experiments/runner', 'src/experiments/metrics'):
     path = os.path.join(REPO_ROOT, pkg_dir)
     if path not in sys.path:
         sys.path.insert(0, path)

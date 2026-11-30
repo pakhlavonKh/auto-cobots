@@ -40,6 +40,8 @@ data/rosbags/*
 # Generated maps and automated run outputs (reproducible from code + configs)
 data/results/maps/
 data/results/smoke/
+data/results/nav/
+data/results/nav_smoke/
 
 # Model weights and checkpoints
 models/checkpoints/*

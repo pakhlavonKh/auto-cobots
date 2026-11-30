@@ -9,6 +9,7 @@ import yaml
 
 WORLDS_DIR = os.path.join('src', 'simulation', 'worlds')
 ROUTE = os.path.join('src', 'experiments', 'runner', 'config', 'mapping_route.yaml')
+NAV_ROUTE = os.path.join('src', 'experiments', 'runner', 'config', 'nav_route.yaml')
 ROBOT_PARAMS = os.path.join('src', 'simulation', 'robot', 'config', 'robot.yaml')
 
 
@@ -110,4 +111,27 @@ def test_spawn_and_route_are_collision_free(repo_root, obstacles):
             d = _segment_rect_distance(p, q, rect)
             assert d >= clearance_required, (
                 f'route segment {p}->{q} passes {d:.2f} m from {rect[0]} '
+                f'(need {clearance_required:.2f} m)')
+
+
+def test_nav_route_is_collision_free(repo_root, obstacles):
+    sim = _load_yaml(repo_root, os.path.join(WORLDS_DIR, 'config', 'simulation.yaml'))
+    nav_route = _load_yaml(repo_root, NAV_ROUTE)
+    robot = _load_yaml(repo_root, ROBOT_PARAMS)
+
+    sx, sy, syaw = sim['spawn']['x'], sim['spawn']['y'], sim['spawn']['yaw']
+    c, s = math.cos(syaw), math.sin(syaw)
+    to_world = [(sx + c * g['x'] - s * g['y'], sy + s * g['x'] + c * g['y'])
+                for g in nav_route['goals']]
+    path = [(sx, sy)] + to_world
+
+    half_l = robot['chassis']['length'] / 2
+    half_w = robot['wheels']['separation'] / 2 + robot['wheels']['width'] / 2
+    clearance_required = math.hypot(half_l, half_w) + 0.15
+
+    for p, q in zip(path[:-1], path[1:]):
+        for rect in obstacles:
+            d = _segment_rect_distance(p, q, rect)
+            assert d >= clearance_required, (
+                f'nav segment {p}->{q} passes {d:.2f} m from {rect[0]} '
                 f'(need {clearance_required:.2f} m)')

@@ -1,0 +1,158 @@
+"""Milestone 2 demonstration: Gazebo warehouse + SLAM localization + Nav2 + metrics.
+
+  ros2 launch autocobots_runner navigation_demo.launch.py
+  ros2 launch autocobots_runner navigation_demo.launch.py posegraph:=/abs/path/to/posegraph drive:=true
+  ros2 launch autocobots_runner navigation_demo.launch.py localizer:=slam_mapping drive:=true
+  ros2 launch autocobots_runner navigation_demo.launch.py headless:=true rviz:=false drive:=true record_metrics:=true
+"""
+
+import datetime
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
+                            LogInfo, OpaqueFunction, TimerAction)
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+from autocobots_runner.nav_route_logic import find_latest_posegraph
+
+
+def _guess_repo_root() -> str:
+    env_root = os.environ.get('AUTOCOBOTS_REPO_ROOT', '').strip()
+    if env_root and os.path.isdir(env_root):
+        return env_root
+    cur = os.path.dirname(os.path.realpath(__file__))
+    for _ in range(6):
+        if os.path.isdir(os.path.join(cur, 'src')) and os.path.isdir(os.path.join(cur, 'data')):
+            return cur
+        cur = os.path.dirname(cur)
+    return os.getcwd()
+
+
+def _resolve_slam_and_metrics(context, slam_share):
+    localizer = LaunchConfiguration('localizer').perform(context).strip().lower()
+    posegraph = LaunchConfiguration('posegraph').perform(context).strip()
+    record_metrics = LaunchConfiguration('record_metrics').perform(context).lower() in ('1', 'true', 'yes')
+    metrics_dir = LaunchConfiguration('metrics_dir').perform(context).strip()
+
+    actions = []
+    if localizer == 'slam_toolbox':
+        if not posegraph:
+            repo_root = _guess_repo_root()
+            posegraph = find_latest_posegraph([
+                os.path.join(repo_root, 'data', 'results', 'maps'),
+                os.path.join(repo_root, 'data', 'results', 'smoke'),
+            ]) or ''
+        if not posegraph:
+            raise RuntimeError(
+                'No posegraph provided and none found under data/results/{maps,smoke}. '
+                'Run `bash scripts/smoke_test.sh` or `bash scripts/save_map.sh` first, '
+                'pass `posegraph:=/path/to/posegraph`, or launch with `localizer:=slam_mapping`.'
+            )
+        slam_action = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(slam_share, 'launch', 'localization.launch.py')),
+            launch_arguments={
+                'use_sim_time': 'true',
+                'posegraph': posegraph,
+            }.items(),
+        )
+        actions.append(LogInfo(msg=f'[autocobots_runner] Using SLAM localization posegraph={posegraph}'))
+        actions.append(TimerAction(period=4.0, actions=[slam_action]))
+    elif localizer == 'slam_mapping':
+        slam_action = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'slam.launch.py')),
+            launch_arguments={'use_sim_time': 'true'}.items(),
+        )
+        actions.append(LogInfo(msg='[autocobots_runner] Using online SLAM mapping mode with Nav2'))
+        actions.append(TimerAction(period=4.0, actions=[slam_action]))
+    else:
+        raise ValueError(
+            f'Unsupported localizer={localizer!r}; expected slam_toolbox or slam_mapping'
+        )
+
+    if record_metrics:
+        if not metrics_dir:
+            repo_root = _guess_repo_root()
+            stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+            metrics_dir = os.path.join(repo_root, 'data', 'results', 'nav', stamp)
+        recorder = Node(
+            package='autocobots_metrics',
+            executable='trajectory_recorder',
+            name='trajectory_recorder',
+            output='screen',
+            parameters=[{'output_dir': metrics_dir, 'use_sim_time': True}],
+        )
+        actions.append(TimerAction(period=6.0, actions=[recorder]))
+
+    return actions
+
+
+def generate_launch_description():
+    gazebo_share = get_package_share_directory('autocobots_gazebo')
+    slam_share = get_package_share_directory('autocobots_slam')
+    nav_share = get_package_share_directory('autocobots_navigation')
+    runner_share = get_package_share_directory('autocobots_runner')
+
+    headless = LaunchConfiguration('headless')
+    rviz = LaunchConfiguration('rviz')
+    drive = LaunchConfiguration('drive')
+
+    sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(gazebo_share, 'launch', 'sim.launch.py')),
+        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world')}.items(),
+    )
+
+    navigation = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(nav_share, 'launch', 'navigation.launch.py')),
+        launch_arguments={'use_sim_time': 'true'}.items(),
+    )
+
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        arguments=['-d', os.path.join(nav_share, 'rviz', 'navigation.rviz')],
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(rviz),
+    )
+
+    nav_driver = Node(
+        package='autocobots_runner',
+        executable='nav_route',
+        name='nav_route',
+        output='screen',
+        parameters=[{
+            'route_file': LaunchConfiguration('nav_route_file'),
+            'use_sim_time': True,
+        }],
+        condition=IfCondition(drive),
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument('headless', default_value='false',
+                              description='Run Gazebo server only (no Gazebo GUI)'),
+        DeclareLaunchArgument('rviz', default_value='true', description='Start RViz2'),
+        DeclareLaunchArgument('drive', default_value='false',
+                              description='Execute scripted Nav2 goal route'),
+        DeclareLaunchArgument('world', default_value='warehouse.sdf'),
+        DeclareLaunchArgument('localizer', default_value='slam_toolbox',
+                              description='slam_toolbox (localization) or slam_mapping'),
+        DeclareLaunchArgument('posegraph', default_value='',
+                              description='Path prefix to serialized posegraph (auto-discovered if empty)'),
+        DeclareLaunchArgument('nav_route_file',
+                              default_value=os.path.join(runner_share, 'config', 'nav_route.yaml')),
+        DeclareLaunchArgument('record_metrics', default_value='false',
+                              description='Record /ground_truth/odom, /odom, and map->base_link for ATE/RPE'),
+        DeclareLaunchArgument('metrics_dir', default_value='',
+                              description='Output directory for trajectory_recorder'),
+        sim,
+        OpaqueFunction(function=_resolve_slam_and_metrics, args=[slam_share]),
+        TimerAction(period=7.0, actions=[navigation]),
+        rviz_node,
+        TimerAction(period=10.0, actions=[nav_driver]),
+    ])

@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'waypoint_drive = autocobots_runner.waypoint_drive:main',
+            'nav_route = autocobots_runner.nav_route:main',
             'slice_check = autocobots_runner.slice_check:main',
             'map_stats = autocobots_runner.map_stats:main',
         ],

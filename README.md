@@ -174,3 +174,38 @@ Run the automated headless smoke test (launches simulation + SLAM + scripted rou
 bash scripts/smoke_test.sh
 ```
 
+---
+
+## 🧭 Milestone 2 — Nav2 Navigation, SLAM Localization & ATE/RPE Metrics
+
+- Architecture, Nav2 pipeline & metrics design: [doc/architecture/milestone-2-nav2-localization-metrics.md](doc/architecture/milestone-2-nav2-localization-metrics.md)
+
+### 1. Run Nav2 Autonomous Navigation (SLAM Localization Mode)
+
+Using a serialized pose graph produced by `scripts/save_map.sh` or `scripts/smoke_test.sh` (auto-discovered from `data/results/` when `posegraph` is omitted):
+
+```bash
+# Interactive mode (Gazebo + SLAM localization + Nav2 + RViz2 "Nav2 Goal" tool)
+ros2 launch autocobots_runner navigation_demo.launch.py
+
+# Scripted 4-goal warehouse inspection loop + trajectory metrics recording
+ros2 launch autocobots_runner navigation_demo.launch.py drive:=true record_metrics:=true
+
+# Or navigate while mapping online without a prior pose graph
+ros2 launch autocobots_runner navigation_demo.launch.py localizer:=slam_mapping drive:=true
+```
+
+### 2. Evaluate Trajectory Accuracy (ATE / RPE)
+
+```bash
+ros2 run autocobots_metrics evaluate_run data/results/nav/<run_dir> --json metrics.json
+```
+
+### 3. End-to-End Automated Navigation & Metrics Smoke Test
+
+Runs headless simulation + SLAM localization + Nav2 + scripted `nav_route` + `slice_check` (`nav_slice_requirements.yaml`) + `evaluate_run` ATE/RPE threshold verification:
+
+```bash
+bash scripts/nav_smoke_test.sh
+```
+

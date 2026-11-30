@@ -1,0 +1,21 @@
+# Expected ROS 2 interfaces for Milestone 2 (Gazebo + SLAM localization + Nav2).
+# min_rate_hz thresholds are conservative to support software rendering in WSL2.
+topics:
+  /clock:                   {type: rosgraph_msgs/msg/Clock,     min_rate_hz: 10.0}
+  /scan:                    {type: sensor_msgs/msg/LaserScan,   min_rate_hz: 3.0}
+  /odom:                    {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /tf:                      {type: tf2_msgs/msg/TFMessage,      min_rate_hz: 8.0}
+  /joint_states:            {type: sensor_msgs/msg/JointState,  min_rate_hz: 3.0}
+  /map:                     {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /global_costmap/costmap:  {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /local_costmap/costmap:   {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /cmd_vel_nav:             {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /cmd_vel_smoothed:        {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /robot_description:       {type: std_msgs/msg/String,         min_rate_hz: 0.0}
+
+transforms:
+  - [map, odom]          # SLAM Toolbox (localization or mapping)
+  - [odom, base_link]    # Gazebo DiffDrive
+  - [base_link, laser]   # robot_state_publisher
+  - [map, laser]         # full localization chain
