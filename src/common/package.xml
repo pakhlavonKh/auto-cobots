@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>autocobots_common</name>
+  <version>0.1.0</version>
+  <description>Shared ROS-independent utilities for AutoCobots: SE(2) geometry, role enumeration, YAML config loading, ROS time helpers, SDF world geometry and a thin Gazebo pose-setting client.</description>
+  <maintainer email="autocobots@example.com">AutoCobots Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -1,0 +1,6 @@
+# Manually start or end a scripted scenario event (see ScenarioEvent.msg).
+string event_id
+uint8 phase                         # ScenarioEvent.PHASE_START or PHASE_END
+---
+bool success
+string message
