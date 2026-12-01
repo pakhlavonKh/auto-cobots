@@ -12,6 +12,8 @@ import os
 import sys
 from typing import Dict, List, Optional, Tuple
 
+from autocobots_metrics.safety_metrics import (evaluate_safety, format_safety,
+                                               read_events_csv, read_humans_csv)
 from autocobots_metrics.trajectory_metrics import (
     PoseSample,
     evaluate_trajectory,
@@ -62,6 +64,19 @@ def evaluate_run_directory(
 
     if not results['sources']:
         raise ValueError(f'No valid estimated trajectory (slam_pose/odom) in {run_dir}')
+
+    # Milestone 3: human-robot separation (only when people were simulated).
+    humans_path = os.path.join(run_dir, 'humans.csv')
+    if os.path.isfile(humans_path):
+        humans = read_humans_csv(humans_path)
+        if humans and len(gt) >= 2:
+            results['safety'] = evaluate_safety(gt, humans)
+    events_path = os.path.join(run_dir, 'events.csv')
+    if os.path.isfile(events_path):
+        events = read_events_csv(events_path)
+        results['events'] = [
+            {'t': e.timestamp_s, 'id': e.event_id, 'type': e.event_type, 'phase': e.phase,
+             'entity': e.entity} for e in events]
     return results
 
 
@@ -103,6 +118,12 @@ def format_report(report: Dict[str, object]) -> str:
                 f"drift={rd['drift_percent']:.2f} %, "
                 f"yaw_rmse={rd['rotation_rad']['rmse']:.4f} rad"
             )
+    if report.get('safety'):
+        lines.append('')
+        lines.append(format_safety(report['safety']))
+    if report.get('events'):
+        lines.append(f"\n[events] {len(report['events'])} scenario event(s): " + ', '.join(
+            f"{e['id']}:{e['phase']}@{e['t']:.1f}s" for e in report['events']))
     return '\n'.join(lines)
 
 

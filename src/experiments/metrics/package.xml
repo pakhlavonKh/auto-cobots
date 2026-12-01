@@ -11,6 +11,10 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>tf2_ros_py</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>autocobots_interfaces</exec_depend>
+  <exec_depend>autocobots_common</exec_depend>
+  <exec_depend>autocobots_scenarios</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

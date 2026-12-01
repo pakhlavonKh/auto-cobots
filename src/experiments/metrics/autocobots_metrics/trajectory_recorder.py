@@ -4,6 +4,8 @@ Writes CSV and TUM trajectories to `output_dir`:
   - ground_truth.{csv,tum}  from /ground_truth/odom
   - odom.{csv,tum}          from /odom
   - slam_pose.{csv,tum}     from TF map -> base_link
+  - humans.csv              from /ground_truth/humans (Milestone 3 scenarios, if published)
+  - events.csv              from /ground_truth/scenario_events (if published)
 
 Strictly offline evaluation only (ADR-002): never publishes back to localization or control.
 """
@@ -17,14 +19,18 @@ import sys
 from typing import List, Optional
 
 import rclpy
+from autocobots_interfaces.msg import ScenarioEvent, TrackedPersonArray
 from nav_msgs.msg import Odometry
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from autocobots_metrics.evaluate_run import evaluate_run_directory, format_report
+from autocobots_metrics.safety_metrics import (HumanSample, ScenarioEventRecord,
+                                               write_events_csv, write_humans_csv)
 from autocobots_metrics.trajectory_metrics import (
     PoseSample,
     write_trajectory_csv,
@@ -61,6 +67,9 @@ class TrajectoryRecorder(Node):
         self.declare_parameter('ground_truth_topic', '/ground_truth/odom')
         self.declare_parameter('odom_topic', '/odom')
         self.declare_parameter('auto_evaluate', True)
+        self.declare_parameter('humans_topic', '/ground_truth/humans')
+        self.declare_parameter('events_topic', '/ground_truth/scenario_events')
+        self.declare_parameter('humans_sample_rate_hz', 10.0)
 
         self.output_dir = str(self.get_parameter('output_dir').value).strip()
         if not self.output_dir:
@@ -74,7 +83,12 @@ class TrajectoryRecorder(Node):
         self.gt_samples: List[PoseSample] = []
         self.odom_samples: List[PoseSample] = []
         self.slam_samples: List[PoseSample] = []
+        self.human_samples: List[HumanSample] = []
+        self.events: List[ScenarioEventRecord] = []
         self._last_slam_stamp: Optional[float] = None
+        self._last_humans_stamp = -1.0
+        self._humans_period = 1.0 / max(0.1, float(
+            self.get_parameter('humans_sample_rate_hz').value))
 
         self.tf_buffer = Buffer(cache_time=Duration(seconds=30.0))
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -90,6 +104,20 @@ class TrajectoryRecorder(Node):
             str(self.get_parameter('odom_topic').value),
             self._on_odom,
             50,
+        )
+        self.create_subscription(
+            TrackedPersonArray,
+            str(self.get_parameter('humans_topic').value),
+            self._on_humans,
+            20,
+        )
+        events_qos = QoSProfile(depth=100, reliability=ReliabilityPolicy.RELIABLE,
+                                durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(
+            ScenarioEvent,
+            str(self.get_parameter('events_topic').value),
+            self._on_event,
+            events_qos,
         )
 
         rate = float(self.get_parameter('sample_rate_hz').value)
@@ -119,6 +147,47 @@ class TrajectoryRecorder(Node):
         sample = self._odom_to_sample(msg)
         if sample.timestamp_s > 0.0:
             self.odom_samples.append(sample)
+
+    def _on_humans(self, msg: TrackedPersonArray) -> None:
+        t = _stamp_to_seconds(msg.header.stamp)
+        if t <= 0.0 or t - self._last_humans_stamp < self._humans_period - 1e-6:
+            return
+        self._last_humans_stamp = t
+        for track in msg.tracks:
+            self.human_samples.append(HumanSample(
+                timestamp_s=t,
+                track_id=int(track.track_id),
+                role=int(track.role.role),
+                x=float(track.pose.position.x),
+                y=float(track.pose.position.y),
+                vx=float(track.velocity.x),
+                vy=float(track.velocity.y),
+            ))
+
+    def _on_event(self, msg: ScenarioEvent) -> None:
+        o = msg.pose.orientation
+        self.events.append(ScenarioEventRecord(
+            timestamp_s=_stamp_to_seconds(msg.header.stamp),
+            scenario=msg.scenario,
+            event_id=msg.event_id,
+            event_type=msg.event_type,
+            phase='start' if msg.phase == ScenarioEvent.PHASE_START else 'end',
+            entity=msg.entity,
+            x=float(msg.pose.position.x),
+            y=float(msg.pose.position.y),
+            yaw=yaw_from_quaternion(o.x, o.y, o.z, o.w),
+            persistent=bool(msg.persistent),
+        ))
+
+    def _write_dynamic(self) -> None:
+        if self.human_samples:
+            path = os.path.join(self.output_dir, 'humans.csv')
+            write_humans_csv(path + '.tmp', list(self.human_samples))
+            os.replace(path + '.tmp', path)
+        if self.events:
+            path = os.path.join(self.output_dir, 'events.csv')
+            write_events_csv(path + '.tmp', list(self.events))
+            os.replace(path + '.tmp', path)
 
     def _sample_slam_tf(self) -> None:
         try:
@@ -150,6 +219,7 @@ class TrajectoryRecorder(Node):
         ):
             if samples:
                 _atomic_write_csv(os.path.join(self.output_dir, f'{name}.csv'), list(samples))
+        self._write_dynamic()
 
     def save_and_evaluate(self) -> None:
         datasets = (
@@ -163,10 +233,12 @@ class TrajectoryRecorder(Node):
             snapshot = list(samples)
             _atomic_write_csv(os.path.join(self.output_dir, f'{name}.csv'), snapshot)
             _atomic_write_tum(os.path.join(self.output_dir, f'{name}.tum'), snapshot)
+        self._write_dynamic()
 
         self.get_logger().info(
             f'Saved samples: ground_truth={len(self.gt_samples)}, '
-            f'odom={len(self.odom_samples)}, slam_pose={len(self.slam_samples)}'
+            f'odom={len(self.odom_samples)}, slam_pose={len(self.slam_samples)}, '
+            f'humans={len(self.human_samples)}, events={len(self.events)}'
         )
 
         if self.auto_evaluate and len(self.gt_samples) >= 2 and (

@@ -22,6 +22,8 @@ setup(
         'console_scripts': [
             'trajectory_recorder = autocobots_metrics.trajectory_recorder:main',
             'evaluate_run = autocobots_metrics.evaluate_run:main',
+            'map_ghosting = autocobots_metrics.map_ghosting:main',
+            'summarize_baseline = autocobots_metrics.summarize_baseline:main',
         ],
     },
 )

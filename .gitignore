@@ -42,6 +42,7 @@ data/results/maps/
 data/results/smoke/
 data/results/nav/
 data/results/nav_smoke/
+data/results/dynamic_baseline/
 
 # Model weights and checkpoints
 models/checkpoints/*

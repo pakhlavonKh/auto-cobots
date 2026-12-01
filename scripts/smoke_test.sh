@@ -31,8 +31,21 @@ OUT="$REPO_ROOT/data/results/smoke/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$OUT" || exit 1
 RUNNER_SHARE="$(ros2 pkg prefix autocobots_runner)/share/autocobots_runner"
 
+wait_for_gazebo_exit() {
+    # A Gazebo server that is still shutting down shares the world name (and /clock)
+    # with the next run, which makes ROS time jump backwards and mixes both runs' data.
+    for _ in $(seq 1 30); do
+        pgrep -f "gz sim" >/dev/null 2>&1 || return 0
+        sleep 0.5
+    done
+    pkill -KILL -f "gz sim" 2>/dev/null
+    sleep 1
+}
+wait_for_gazebo_exit
+
 echo "[smoke] output: $OUT"
-ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true \
+# setsid: own process group, so every node of this launch can be stopped together.
+setsid ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true \
     > "$OUT/launch.log" 2>&1 &
 LAUNCH_PID=$!
 
@@ -41,8 +54,12 @@ cleanup() {
     kill -INT "$LAUNCH_PID" 2>/dev/null
     for _ in $(seq 1 20); do kill -0 "$LAUNCH_PID" 2>/dev/null || break; sleep 0.5; done
     kill -KILL "$LAUNCH_PID" 2>/dev/null
+    kill -TERM -- "-$LAUNCH_PID" 2>/dev/null
+    sleep 1
+    kill -KILL -- "-$LAUNCH_PID" 2>/dev/null
     pkill -f "gz sim" 2>/dev/null
     pkill -f "ruby.*gz" 2>/dev/null
+    wait_for_gazebo_exit
 }
 trap cleanup EXIT
 
