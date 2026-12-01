@@ -39,6 +39,41 @@
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
 
+# ---- Milestone 3: RGB-D camera + IMU ----
+# Gazebo's rgbd_camera publishes <topic>/{image,depth_image,points,camera_info};
+# they are renamed to the usual ROS camera layout. Camera streams are lazy: they
+# are only bridged (and serialised) while a ROS subscriber exists.
+# /camera/points is deliberately NOT bridged: Gazebo Harmonic fills it in the
+# sensor body convention (x forward, z up) but stamps it with gz_frame_id
+# (camera_optical_frame), so RViz/TF would place it rotated. Build clouds from the
+# depth image + camera_info instead (depth_image_proc/point_cloud_xyz_node).
+- ros_topic_name: /camera/color/image_raw
+  gz_topic_name: /camera/image
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+  lazy: true
+
+- ros_topic_name: /camera/depth/image_raw
+  gz_topic_name: /camera/depth_image
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+  lazy: true
+
+- ros_topic_name: /camera/camera_info
+  gz_topic_name: /camera/camera_info
+  ros_type_name: sensor_msgs/msg/CameraInfo
+  gz_type_name: gz.msgs.CameraInfo
+  direction: GZ_TO_ROS
+  lazy: true
+
+- ros_topic_name: /imu
+  gz_topic_name: /imu
+  ros_type_name: sensor_msgs/msg/Imu
+  gz_type_name: gz.msgs.IMU
+  direction: GZ_TO_ROS
+
 - ros_topic_name: /ground_truth/odom
   gz_topic_name: /ground_truth/odom
   ros_type_name: nav_msgs/msg/Odometry

@@ -10,9 +10,16 @@ topics:
   /map:          {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.1}
   /cmd_vel:      {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # existence only
   /robot_description: {type: std_msgs/msg/String,    min_rate_hz: 0.0}
+  # Milestone 3 sensors (camera streams are lazily bridged; slice_check subscribes)
+  /imu:                    {type: sensor_msgs/msg/Imu,         min_rate_hz: 20.0}
+  /camera/color/image_raw: {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/depth/image_raw: {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/camera_info:     {type: sensor_msgs/msg/CameraInfo,  min_rate_hz: 2.0}
 
 transforms:
   - [map, odom]          # SLAM Toolbox
   - [odom, base_link]    # Gazebo DiffDrive (wheel odometry)
   - [base_link, laser]   # robot_state_publisher (URDF fixed joint)
   - [map, laser]         # full chain
+  - [base_link, camera_optical_frame]
+  - [base_link, imu_link]

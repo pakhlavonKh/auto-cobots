@@ -33,6 +33,36 @@ lidar:
   range_resolution: 0.01
   noise_stddev: 0.01      # gaussian range noise [m]
 
+# RGB-D camera (RealSense-D435-like) on a thin mast above the LiDAR housing.
+# The mast starts above the LiDAR scan plane so it never occludes /scan.
+camera:
+  x: 0.17                 # optical centre relative to base_link
+  y: 0.0
+  z: 0.60                 # height above the floor
+  pitch: 0.0              # rad, positive = looking down
+  mast_radius: 0.012
+  body_size: [0.025, 0.09, 0.025]   # depth (x), width (y), height (z)
+  mass: 0.15
+  update_rate: 10.0       # Hz (colour, depth, points and camera_info)
+  width: 640
+  height: 360
+  horizontal_fov: 1.2     # rad (~69 deg, D435 colour sensor)
+  clip_near: 0.1
+  clip_far: 12.0
+  depth_near: 0.2         # depth image valid range [m]
+  depth_far: 8.0
+  noise_stddev: 0.007     # gaussian pixel noise (normalised intensity)
+
+# 6-axis IMU at the chassis centre (MEMS-grade noise).
+imu:
+  x: 0.0
+  y: 0.0
+  update_rate: 100.0
+  angular_velocity_noise_stddev: 0.002      # rad/s
+  angular_velocity_bias_stddev: 0.0005      # rad/s
+  linear_acceleration_noise_stddev: 0.017   # m/s^2
+  linear_acceleration_bias_stddev: 0.005    # m/s^2
+
 drive:
   max_linear_velocity: 1.0
   max_angular_velocity: 2.0

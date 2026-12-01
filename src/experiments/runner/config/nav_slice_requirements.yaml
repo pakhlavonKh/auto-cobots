@@ -13,9 +13,16 @@ topics:
   /cmd_vel_smoothed:        {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
   /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
   /robot_description:       {type: std_msgs/msg/String,         min_rate_hz: 0.0}
+  # Milestone 3 sensors
+  /imu:                     {type: sensor_msgs/msg/Imu,         min_rate_hz: 20.0}
+  /camera/color/image_raw:  {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/depth/image_raw:  {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/camera_info:      {type: sensor_msgs/msg/CameraInfo,  min_rate_hz: 2.0}
 
 transforms:
   - [map, odom]          # SLAM Toolbox (localization or mapping)
   - [odom, base_link]    # Gazebo DiffDrive
   - [base_link, laser]   # robot_state_publisher
   - [map, laser]         # full localization chain
+  - [base_link, camera_optical_frame]
+  - [base_link, imu_link]

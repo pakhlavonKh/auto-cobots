@@ -42,7 +42,8 @@ def obstacles(world):
 def test_world_has_required_systems(world):
     plugins = {p.get('filename') for p in world.find('world').findall('plugin')}
     for required in ('gz-sim-physics-system', 'gz-sim-scene-broadcaster-system',
-                     'gz-sim-user-commands-system', 'gz-sim-sensors-system'):
+                     'gz-sim-user-commands-system', 'gz-sim-sensors-system',
+                     'gz-sim-imu-system'):
         assert required in plugins
     sensors = world.find("world/plugin[@filename='gz-sim-sensors-system']")
     assert sensors.findtext('render_engine') == 'ogre2'
@@ -67,6 +68,10 @@ def test_bridge_exposes_standard_interfaces(repo_root):
         '/tf': ('tf2_msgs/msg/TFMessage', 'GZ_TO_ROS'),
         '/joint_states': ('sensor_msgs/msg/JointState', 'GZ_TO_ROS'),
         '/scan': ('sensor_msgs/msg/LaserScan', 'GZ_TO_ROS'),
+        '/imu': ('sensor_msgs/msg/Imu', 'GZ_TO_ROS'),
+        '/camera/color/image_raw': ('sensor_msgs/msg/Image', 'GZ_TO_ROS'),
+        '/camera/depth/image_raw': ('sensor_msgs/msg/Image', 'GZ_TO_ROS'),
+        '/camera/camera_info': ('sensor_msgs/msg/CameraInfo', 'GZ_TO_ROS'),
     }
     for topic, (ros_type, direction) in expected.items():
         assert topic in by_topic, f'{topic} not bridged'
@@ -74,6 +79,23 @@ def test_bridge_exposes_standard_interfaces(repo_root):
         assert by_topic[topic]['direction'] == direction
     # Ground-truth TF must never reach /tf
     assert not any(e['gz_topic_name'] == '/ground_truth/tf' for e in bridge)
+
+
+def test_camera_topics_match_rgbd_sensor_and_are_lazy(repo_root):
+    """Gazebo's rgbd_camera publishes <topic>/{image,depth_image,points,camera_info}.
+
+    /camera/points is excluded on purpose: Gazebo fills it in the body convention
+    (x forward, z up) but labels it camera_optical_frame (verified in simulation).
+    """
+    bridge = _load_yaml(repo_root, os.path.join(WORLDS_DIR, 'config', 'bridge.yaml'))
+    camera = [e for e in bridge if e['ros_topic_name'].startswith('/camera/')]
+    assert {e['gz_topic_name'] for e in camera} == {
+        '/camera/image', '/camera/depth_image', '/camera/camera_info'}
+    assert all(e.get('lazy') is True for e in camera)
+    # Ground truth never travels on operational topic names
+    for e in bridge:
+        if e['gz_topic_name'].startswith('/ground_truth'):
+            assert e['ros_topic_name'].startswith('/ground_truth')
 
 
 def _segment_rect_distance(p, q, rect):
