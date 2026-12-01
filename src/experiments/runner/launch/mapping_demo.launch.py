@@ -3,6 +3,7 @@
   ros2 launch autocobots_runner mapping_demo.launch.py              # GUI, drive with teleop
   ros2 launch autocobots_runner mapping_demo.launch.py drive:=true  # GUI, scripted route
   ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true
+  ros2 launch autocobots_runner mapping_demo.launch.py scenario:=crossing_person
 """
 
 import os
@@ -17,7 +18,7 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    gazebo_share = get_package_share_directory('autocobots_gazebo')
+    scenarios_share = get_package_share_directory('autocobots_scenarios')
     slam_share = get_package_share_directory('autocobots_slam')
     runner_share = get_package_share_directory('autocobots_runner')
 
@@ -26,8 +27,10 @@ def generate_launch_description():
     drive = LaunchConfiguration('drive')
 
     sim = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(gazebo_share, 'launch', 'sim.launch.py')),
-        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world')}.items(),
+        PythonLaunchDescriptionSource(
+            os.path.join(scenarios_share, 'launch', 'scenario_sim.launch.py')),
+        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world'),
+                          'scenario': LaunchConfiguration('scenario')}.items(),
     )
 
     slam = IncludeLaunchDescription(
@@ -61,6 +64,8 @@ def generate_launch_description():
         DeclareLaunchArgument('drive', default_value='false',
                               description='Follow the scripted mapping route'),
         DeclareLaunchArgument('world', default_value='warehouse.sdf'),
+        DeclareLaunchArgument('scenario', default_value='',
+                              description='Dynamic scenario name or YAML path ("" = static)'),
         DeclareLaunchArgument('route_file',
                               default_value=os.path.join(runner_share, 'config',
                                                          'mapping_route.yaml')),

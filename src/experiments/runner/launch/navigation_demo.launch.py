@@ -4,6 +4,9 @@
   ros2 launch autocobots_runner navigation_demo.launch.py posegraph:=/abs/path/to/posegraph drive:=true
   ros2 launch autocobots_runner navigation_demo.launch.py localizer:=slam_mapping drive:=true
   ros2 launch autocobots_runner navigation_demo.launch.py headless:=true rviz:=false drive:=true record_metrics:=true
+  ros2 launch autocobots_runner navigation_demo.launch.py scenario:=dynamic_warehouse drive:=true
+
+scenario:=<name|path> adds Milestone 3 avatars and scripted events (autocobots_scenarios).
 """
 
 import datetime
@@ -93,7 +96,7 @@ def _resolve_slam_and_metrics(context, slam_share):
 
 
 def generate_launch_description():
-    gazebo_share = get_package_share_directory('autocobots_gazebo')
+    scenarios_share = get_package_share_directory('autocobots_scenarios')
     slam_share = get_package_share_directory('autocobots_slam')
     nav_share = get_package_share_directory('autocobots_navigation')
     runner_share = get_package_share_directory('autocobots_runner')
@@ -103,8 +106,10 @@ def generate_launch_description():
     drive = LaunchConfiguration('drive')
 
     sim = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(gazebo_share, 'launch', 'sim.launch.py')),
-        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world')}.items(),
+        PythonLaunchDescriptionSource(
+            os.path.join(scenarios_share, 'launch', 'scenario_sim.launch.py')),
+        launch_arguments={'headless': headless, 'world': LaunchConfiguration('world'),
+                          'scenario': LaunchConfiguration('scenario')}.items(),
     )
 
     navigation = IncludeLaunchDescription(
@@ -140,6 +145,8 @@ def generate_launch_description():
         DeclareLaunchArgument('drive', default_value='false',
                               description='Execute scripted Nav2 goal route'),
         DeclareLaunchArgument('world', default_value='warehouse.sdf'),
+        DeclareLaunchArgument('scenario', default_value='',
+                              description='Dynamic scenario name or YAML path ("" = static)'),
         DeclareLaunchArgument('localizer', default_value='slam_toolbox',
                               description='slam_toolbox (localization) or slam_mapping'),
         DeclareLaunchArgument('posegraph', default_value='',

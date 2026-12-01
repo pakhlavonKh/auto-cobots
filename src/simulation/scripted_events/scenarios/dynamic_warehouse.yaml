@@ -1,0 +1,55 @@
+# Mixed dynamic warehouse: all three roles plus a fallen box and a temporary
+# blocked aisle. Used as the hardest case of the Milestone 3 degradation baseline.
+name: dynamic_warehouse
+description: >
+  Worker and visitor crossings, a second worker in the south aisle, a child walking
+  laps in the west staging zone, a persistent fallen box and a temporarily blocked aisle.
+world: warehouse.sdf
+avatars:
+  - name: worker_crossing_west
+    role: worker
+    path: [[-3.7, -4.6], [-3.7, 4.6]]
+    mode: pingpong
+    dwell_s: 2.0
+    start_s: 0.0
+    event_type: crossing_person
+  - name: visitor_crossing_east
+    role: visitor
+    path: [[6.5, 4.6], [6.5, -4.6]]
+    mode: pingpong
+    dwell_s: 3.0
+    start_s: 10.0
+    event_type: crossing_person
+  - name: worker_south_aisle
+    role: worker
+    path: [[-2.5, -4.4], [4.5, -4.4]]
+    mode: pingpong
+    dwell_s: 1.0
+    start_s: 5.0
+  - name: child_staging
+    role: child
+    path: [[-6.6, -4.6], [-4.9, -4.6], [-4.9, -3.8], [-6.6, -3.8]]
+    mode: loop
+    dwell_s: 1.5
+    start_s: 0.0
+props:
+  - name: fallen_box
+    size: [0.55, 0.45, 0.40]
+    color: [0.55, 0.40, 0.22, 1.0]
+  - name: pallet_cart
+    size: [1.2, 1.6, 1.1]
+    color: [0.30, 0.35, 0.40, 1.0]
+events:
+  - id: box_falls
+    type: fallen_box
+    action: place_prop
+    entity: fallen_box
+    pose: {x: 0.5, y: -0.85, yaw: 0.5}
+    start_s: 15.0
+  - id: aisle_bc_blocked
+    type: blocked_aisle
+    action: place_prop
+    entity: pallet_cart
+    pose: {x: 1.0, y: 1.3, yaw: 0.0}
+    start_s: 30.0
+    end_s: 75.0

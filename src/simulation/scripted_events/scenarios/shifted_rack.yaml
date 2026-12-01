@@ -1,0 +1,17 @@
+# rack_c is shifted 0.35 m south and 0.4 m east (persistent). The aisle between
+# rack_b and rack_c narrows from 1.8 m to 1.45 m and the rack geometry no longer
+# matches the prior map / pose graph used for localization.
+name: shifted_rack
+description: >
+  rack_c is displaced (0.4 m east, 0.35 m south) and stays there, narrowing the
+  rack_b / rack_c aisle and contradicting the prior map.
+world: warehouse.sdf
+avatars: []
+props: []
+events:
+  - id: rack_c_shift
+    type: shifted_rack
+    action: move_model
+    entity: rack_c
+    offset: {x: 0.4, y: -0.35, yaw: 0.0}
+    start_s: 25.0

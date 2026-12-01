@@ -1,0 +1,22 @@
+# A pallet cart blocks the aisle between rack_b and rack_c (y in [0.4, 2.2]).
+# The cart leaves 0.1 m on each side, so the 0.52 m robot cannot pass and Nav2
+# has to re-plan the westbound leg north around rack_c. Temporary event: the
+# cart is removed again at end_s (a stale map entry afterwards is a "ghost").
+name: blocked_aisle
+description: >
+  Pallet cart temporarily blocks the aisle between rack_b and rack_c; the robot
+  must re-route north around rack_c.
+world: warehouse.sdf
+avatars: []
+props:
+  - name: pallet_cart
+    size: [1.2, 1.6, 1.1]
+    color: [0.30, 0.35, 0.40, 1.0]
+events:
+  - id: aisle_bc_blocked
+    type: blocked_aisle
+    action: place_prop
+    entity: pallet_cart
+    pose: {x: 1.0, y: 1.3, yaw: 0.0}
+    start_s: 20.0
+    end_s: 240.0

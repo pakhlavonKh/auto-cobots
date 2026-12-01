@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>autocobots_human_avatars</name>
+  <version>0.1.0</version>
+  <description>Worker / visitor / child avatars for the AutoCobots warehouse: role appearance profiles, kinematic mannequin models, deterministic walking trajectories and the avatar driver that moves them in Gazebo and publishes evaluation-only ground truth.</description>
+  <maintainer email="autocobots@example.com">AutoCobots Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>autocobots_common</exec_depend>
+  <exec_depend>autocobots_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

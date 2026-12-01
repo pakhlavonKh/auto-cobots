@@ -1,0 +1,28 @@
+# Crossing people at both aisle mouths of the Nav2 inspection loop.
+# World frame. Robot route (nav_route.yaml): (-6,-1.3) -> (6,-1.3) -> (6,1.3) -> (-5.5,1.3) -> (-6,-1.3).
+#   - a worker walks north-south across the west aisle mouths (x = -3.7), crossing the
+#     robot's path at y = -1.3 and y = 1.3 every ~8 s
+#   - a visitor walks north-south through the east cross aisle (x = 6.5), passing
+#     0.5 m from the robot's east turning goals
+name: crossing_person
+description: >
+  Worker crossing the west aisle mouths and visitor crossing the east cross aisle,
+  both repeatedly intersecting the robot's inspection loop.
+world: warehouse.sdf
+avatars:
+  - name: worker_crossing_west
+    role: worker
+    path: [[-3.7, -4.6], [-3.7, 4.6]]
+    mode: pingpong
+    dwell_s: 2.0
+    start_s: 0.0
+    event_type: crossing_person
+  - name: visitor_crossing_east
+    role: visitor
+    path: [[6.5, 4.6], [6.5, -4.6]]
+    mode: pingpong
+    dwell_s: 3.0
+    start_s: 10.0
+    event_type: crossing_person
+props: []
+events: []

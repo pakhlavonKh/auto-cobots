@@ -1,0 +1,9 @@
+# Static control scenario: the Milestone 1/2 warehouse with no people and no
+# changes. Runs the same scenario nodes as the dynamic scenarios (empty ground
+# truth) so that the degradation baseline compares like with like.
+name: static
+description: Static warehouse, no avatars, no events (control run).
+world: warehouse.sdf
+avatars: []
+props: []
+events: []
