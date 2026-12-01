@@ -168,7 +168,7 @@ ros2 launch autocobots_slam view_map.launch.py map:="/mnt/d/Uni/Graduation Proje
 
 ### 4. End-to-End Automated Verification
 
-Run the automated headless smoke test (launches simulation + SLAM + scripted route, checks all 8 ROS 2 topics/types/rates and all 4 TF links via `slice_check`, completes the 9-waypoint warehouse loop, saves the map & pose graph, and verifies mapped area via `map_stats`):
+Run the automated headless smoke test (launches simulation + SLAM + scripted route, checks all 12 ROS 2 topics/types/rates (incl. Milestone 3 camera/IMU) and all 6 TF links via `slice_check`, completes the 9-waypoint warehouse loop, saves the map & pose graph, and verifies mapped area via `map_stats`):
 
 ```bash
 bash scripts/smoke_test.sh
@@ -208,4 +208,45 @@ Runs headless simulation + SLAM localization + Nav2 + scripted `nav_route` + `sl
 ```bash
 bash scripts/nav_smoke_test.sh
 ```
+
+---
+
+## 👥 Milestone 3 — Dynamic Environment, RGB-D/IMU Sensors & Shared Contracts
+
+- Architecture, scenarios, contracts & baseline results: [doc/architecture/milestone-3-dynamic-environment-sensors.md](doc/architecture/milestone-3-dynamic-environment-sensors.md)
+- Why people are kinematic mannequins (not skinned Gazebo actors): [log/decisions/ADR-005-kinematic-mannequin-avatars.md](log/decisions/ADR-005-kinematic-mannequin-avatars.md)
+
+New robot sensors: `/camera/color/image_raw`, `/camera/depth/image_raw`, `/camera/camera_info` (frame `camera_optical_frame`, 10 Hz) and `/imu` (frame `imu_link`, 100 Hz).
+New packages: `autocobots_interfaces` (shared msgs/srvs), `autocobots_common`, `autocobots_human_avatars`, `autocobots_scenarios`.
+
+### 1. Run a Dynamic Scenario
+
+Scenarios: `static`, `crossing_person`, `fallen_box`, `blocked_aisle`, `shifted_rack`, `dynamic_warehouse` (`src/simulation/scripted_events/scenarios/`).
+
+```bash
+# Nav2 inspection loop with workers, a visitor, a child, a fallen box and a blocked aisle
+ros2 launch autocobots_runner navigation_demo.launch.py scenario:=dynamic_warehouse drive:=true
+
+# Mapping with people crossing (teleop or drive:=true)
+ros2 launch autocobots_runner mapping_demo.launch.py scenario:=crossing_person
+
+# Simulation only (no SLAM/Nav2)
+ros2 launch autocobots_scenarios scenario_sim.launch.py scenario:=shifted_rack
+
+# Trigger / undo a scripted event by hand
+ros2 service call /scenario_events/trigger autocobots_interfaces/srv/TriggerScenarioEvent "{event_id: box_falls, phase: 0}"
+```
+
+Ground truth for evaluation only (ADR-002): `/ground_truth/humans`, `/ground_truth/scenario_events`, `/ground_truth/odom`.
+
+### 2. Dynamic Degradation Baseline
+
+```bash
+SCENARIO=fallen_box bash scripts/nav_smoke_test.sh                  # one scenario (localization on prior map)
+bash scripts/dynamic_baseline.sh                                    # all six scenarios
+```
+
+Known limitations: maps from `smoke_test.sh` are distorted far from the start, and `localizer:=slam_mapping` with Nav2 rejects goals outside the map built so far. See §6 of the Milestone 3 document.
+
+Each run reports ATE/RPE, human-robot separation (minimum clearance, margin violations, contacts, and robot speed during violations) and map ghosting (human, temporary and other ghost area). `dynamic_baseline.sh` aggregates the runs into `data/results/dynamic_baseline/<timestamp>/summary.{csv,md}`.
 

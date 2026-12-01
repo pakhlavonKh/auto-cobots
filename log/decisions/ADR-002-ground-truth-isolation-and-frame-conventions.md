@@ -17,3 +17,11 @@ Academic evaluation requires comparing SLAM-estimated trajectories against simul
 
 - Operational SLAM and navigation nodes only see wheel odometry (`DiffDrive` -> `/odom` and `odom -> base_link` on `/tf`) and noisy 2D LiDAR scans (`/scan`).
 - Ground-truth pose remains available for future benchmarking in `src/experiments/metrics/` without any risk of polluting the TF tree.
+
+## Addendum (Milestone 3, 2026-12-01)
+
+The same isolation applies to the dynamic scene:
+
+- `/ground_truth/humans` (`autocobots_interfaces/msg/TrackedPersonArray`, frame `world`) is published by the simulation-side `avatar_driver`, and `/ground_truth/scenario_events` (`autocobots_interfaces/msg/ScenarioEvent`, transient-local) by `scenario_events`.
+- All ground-truth topics live under the `/ground_truth/` namespace and use frame `world`, which has no TF connection to `map`/`odom`. Only `autocobots_metrics` (recording / offline evaluation) may subscribe to them; perception, SLAM, prediction and control nodes must use `/scan`, `/camera/*`, `/imu`, `/odom` and `/tf`.
+- `tests/simulation/worlds/test_world.py` checks that bridged ground truth keeps the `/ground_truth` prefix.
