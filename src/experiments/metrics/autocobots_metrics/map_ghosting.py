@@ -151,6 +151,9 @@ def main(argv=None) -> int:
     parser.add_argument('--spawn', nargs=3, type=float, metavar=('X', 'Y', 'YAW'),
                         help='map origin in the world frame (overrides --sim-config)')
     parser.add_argument('--tolerance', type=float, default=0.15)
+    parser.add_argument('--max-ghost-other', type=float, default=None,
+                        help='exit 1 if ghost_other_area_m2 exceeds this [m^2] '
+                             '(structural map distortion gate)')
     parser.add_argument('--json')
     parser.add_argument('--text')
     args = parser.parse_args(argv)
@@ -185,6 +188,10 @@ def main(argv=None) -> int:
     if args.text:
         with open(args.text, 'w', encoding='utf-8') as f:
             f.write(text + '\n')
+    if args.max_ghost_other is not None and report['ghost_other_area_m2'] > args.max_ghost_other:
+        print(f'[map_ghosting] FAIL: ghost_other {report["ghost_other_area_m2"]:.2f} m^2 > '
+              f'{args.max_ghost_other:.2f} m^2 (map does not match the world)', file=sys.stderr)
+        return 1
     return 0
 
 

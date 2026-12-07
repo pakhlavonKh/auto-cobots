@@ -136,6 +136,10 @@ def test_ghosting_cli(repo_root, tmp_path):
     assert ghosting_main([map_yaml, '--world', os.path.join(repo_root, WORLD),
                           '--spawn', '-6.0', '-1.3', '0.0', '--json', str(out)]) == 0
     assert json.loads(out.read_text())['ghost_cells'] == 1
+    # Distortion gate used by smoke_test.sh (issue #25): one 0.1 m test cell = 0.01 m^2
+    args = [map_yaml, '--world', os.path.join(repo_root, WORLD), '--spawn', '-6.0', '-1.3', '0.0']
+    assert ghosting_main(args + ['--max-ghost-other', '0.02']) == 0
+    assert ghosting_main(args + ['--max-ghost-other', '0.005']) == 1
 
 
 def test_summarize_baseline(tmp_path):

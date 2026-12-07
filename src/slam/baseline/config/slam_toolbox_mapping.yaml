@@ -42,12 +42,18 @@ slam_toolbox:
     scan_buffer_maximum_scan_distance: 10.0
     link_match_minimum_response_fine: 0.1
     link_scan_maximum_distance: 1.5
-    loop_search_maximum_distance: 3.0
+    # The warehouse is perceptually aliased: rack_a/b/c are identical and 2.6 m apart,
+    # so two parallel aisles produce the same scan. With the stock values (search
+    # 3.0 m, window 8.0 m, responses 0.35/0.45) the robot entering aisle B/C was
+    # loop-closed onto aisle A/B, shifting the map by exactly one rack pitch
+    # (-2.56 m in y; issue #25). Candidates must now be closer than the aisle
+    # spacing and the correction window narrower than it.
+    loop_search_maximum_distance: 2.0      # < 2.6 m aisle spacing
     do_loop_closing: true
     loop_match_minimum_chain_size: 10
     loop_match_maximum_variance_coarse: 3.0
-    loop_match_minimum_response_coarse: 0.35
-    loop_match_minimum_response_fine: 0.45
+    loop_match_minimum_response_coarse: 0.45
+    loop_match_minimum_response_fine: 0.55
 
     # --- Correlation ---
     correlation_search_space_dimension: 0.5
@@ -55,7 +61,7 @@ slam_toolbox:
     correlation_search_space_smear_deviation: 0.1
 
     # --- Loop closure correlation ---
-    loop_search_space_dimension: 8.0
+    loop_search_space_dimension: 3.0       # +-1.5 m: cannot jump one 2.6 m aisle
     loop_search_space_resolution: 0.05
     loop_search_space_smear_deviation: 0.03
 

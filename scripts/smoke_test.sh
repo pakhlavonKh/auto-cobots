@@ -5,6 +5,7 @@
 # 2. runs slice_check (topics, types, rates, TF chain map->odom->base_link->laser)
 # 3. waits for the route to finish (unless SMOKE_WAIT_ROUTE=0)
 # 4. saves the map + pose graph and computes map statistics
+# 5. checks the map against the static world (map_ghosting --max-ghost-other, issue #25)
 #
 # Outputs: data/results/smoke/<timestamp>/ (git-ignored). Exit 0 = all checks passed.
 #   SMOKE_WAIT_ROUTE=0 scripts/smoke_test.sh     # quick run (~1 min)
@@ -27,6 +28,9 @@ WARMUP_S="${SMOKE_WARMUP_S:-30}"
 ROUTE_TIMEOUT_S="${SMOKE_ROUTE_TIMEOUT_S:-1200}"
 WAIT_ROUTE="${SMOKE_WAIT_ROUTE:-1}"
 MIN_KNOWN_AREA="${SMOKE_MIN_KNOWN_AREA:-80}"
+# Structural alignment gate (issue #25): occupied cells that no wall/rack/box of the
+# static world explains. A map shifted by one aisle produced ~14.8 m^2.
+MAX_GHOST_OTHER="${SMOKE_MAX_GHOST_OTHER:-1.0}"
 OUT="$REPO_ROOT/data/results/smoke/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$OUT" || exit 1
 RUNNER_SHARE="$(ros2 pkg prefix autocobots_runner)/share/autocobots_runner"
@@ -98,7 +102,15 @@ if [ -n "$MAP_YAML" ]; then
     MAP_OK=${PIPESTATUS[0]}
     ls "$(dirname "$MAP_YAML")"/posegraph.posegraph >/dev/null 2>&1 \
         || { echo "[smoke] pose graph not serialized"; MAP_OK=1; }
+    GAZEBO_SHARE="$(ros2 pkg prefix autocobots_gazebo)/share/autocobots_gazebo"
+    ros2 run autocobots_metrics map_ghosting "$MAP_YAML" \
+        --world "$GAZEBO_SHARE/worlds/warehouse.sdf" \
+        --sim-config "$GAZEBO_SHARE/config/simulation.yaml" \
+        --max-ghost-other "$MAX_GHOST_OTHER" \
+        --json "$OUT/map_ghosting.json" | tee "$OUT/map_ghosting.txt"
+    ALIGN_OK=${PIPESTATUS[0]}
 else
+    ALIGN_OK=1
     echo "[smoke] map was not saved; see $OUT/save_map.log"
     cat "$OUT/save_map.log"
 fi
@@ -107,4 +119,5 @@ echo
 echo "[smoke] slice_check: $([ "$SLICE_OK" = 0 ] && echo PASS || echo FAIL)"
 [ "$WAIT_ROUTE" = "1" ] && echo "[smoke] route:       $([ "$ROUTE_OK" = 0 ] && echo PASS || echo FAIL)"
 echo "[smoke] map:         $([ "$MAP_OK" = 0 ] && echo PASS || echo FAIL)"
-[ "$SLICE_OK" = 0 ] && [ "$ROUTE_OK" = 0 ] && [ "$MAP_OK" = 0 ]
+echo "[smoke] alignment:   $([ "$ALIGN_OK" = 0 ] && echo PASS || echo FAIL) (ghost_other <= ${MAX_GHOST_OTHER} m^2)"
+[ "$SLICE_OK" = 0 ] && [ "$ROUTE_OK" = 0 ] && [ "$MAP_OK" = 0 ] && [ "$ALIGN_OK" = 0 ]
