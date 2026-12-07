@@ -42,10 +42,19 @@ def test_parse_nav_route_supports_dict_and_list_goals():
     {'goals': [{'x': 1.0, 'y': 2.0}]},
     {'goals': [[float('nan'), 0.0, 0.0]]},
     {'goals': [[1.0, 2.0, 0.0]], 'goal_timeout_s': 0.0},
+    {'goals': [[1.0, 2.0, 0.0]], 'reject_retries': -1},
 ])
 def test_parse_nav_route_validation(bad):
     with pytest.raises(ValueError):
         parse_nav_route(bad)
+
+
+def test_rejected_goals_are_retried_by_default():
+    """Issue #26 follow-up: a goal rejected while SLAM is still settling is re-sent."""
+    cfg = parse_nav_route({'goals': [[1.0, 2.0, 0.0]]})
+    assert cfg.reject_retries >= 1 and cfg.reject_retry_delay_s > 0.0
+    cfg = parse_nav_route({'goals': [[1.0, 2.0, 0.0]], 'reject_retries': 0})
+    assert cfg.reject_retries == 0
 
 
 def test_quaternion_from_yaw_roundtrip():

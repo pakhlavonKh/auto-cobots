@@ -18,7 +18,7 @@ from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             LogInfo, OpaqueFunction, TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 from autocobots_runner.nav_route_logic import find_latest_posegraph
@@ -112,9 +112,15 @@ def generate_launch_description():
                           'scenario': LaunchConfiguration('scenario')}.items(),
     )
 
+    # Online mapping: the map does not cover the goals yet, so the global costmap
+    # must be a rolling window instead of the map's extent (issue #26).
+    rolling_global_costmap = PythonExpression([
+        "'true' if '", LaunchConfiguration('localizer'), "'.strip().lower() == 'slam_mapping' "
+        "else 'false'"])
     navigation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(nav_share, 'launch', 'navigation.launch.py')),
-        launch_arguments={'use_sim_time': 'true'}.items(),
+        launch_arguments={'use_sim_time': 'true',
+                          'global_costmap_rolling': rolling_global_costmap}.items(),
     )
 
     rviz_node = Node(

@@ -7,12 +7,10 @@
 # (NAV_GATE_METRICS=0): the point is to quantify how the static baseline degrades.
 #
 #   bash scripts/dynamic_baseline.sh
-#   SCENARIOS="static fallen_box" bash scripts/dynamic_baseline.sh
+#   SCENARIOS="static fallen_box" LOCALIZERS="slam_toolbox" bash scripts/dynamic_baseline.sh
 #
-# LOCALIZERS defaults to slam_toolbox (localization on the prior pose graph). The
-# Milestone 2 slam_mapping + Nav2 mode currently aborts the first goal ("Goal
-# Coordinates ... outside bounds": the global costmap only covers the map built so
-# far), so LOCALIZERS="slam_mapping" runs end with 0/4 goals until that is fixed.
+# slam_toolbox = localization on the prior pose graph from smoke_test.sh;
+# slam_mapping = online mapping during navigation (rolling global costmap, issue #26).
 #
 # Outputs: data/results/dynamic_baseline/<timestamp>/<scenario>__<localizer>/ + summary.{csv,md}
 set -uo pipefail
@@ -30,7 +28,7 @@ source "$INSTALL_BASE/setup.bash"
 set -u
 
 SCENARIOS="${SCENARIOS:-static crossing_person fallen_box blocked_aisle shifted_rack dynamic_warehouse}"
-LOCALIZERS="${LOCALIZERS:-slam_toolbox}"
+LOCALIZERS="${LOCALIZERS:-slam_toolbox slam_mapping}"
 ROOT="${BASELINE_DIR:-$REPO_ROOT/data/results/dynamic_baseline/$(date +%Y%m%d_%H%M%S)}"
 mkdir -p "$ROOT" || exit 1
 

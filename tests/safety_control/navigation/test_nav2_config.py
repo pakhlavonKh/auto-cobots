@@ -2,6 +2,7 @@
 
 import os
 
+import pytest
 import yaml
 
 NAV2_CFG = os.path.join('src', 'safety_control', 'navigation', 'config', 'nav2_params.yaml')
@@ -94,3 +95,70 @@ def test_footprint_covers_physical_robot_and_inflation_matches(repo_root):
 
     rpp = cfg['controller_server']['ros__parameters']['FollowPath']
     assert rpp['inflation_cost_scaling_factor'] == local_p['inflation_layer']['cost_scaling_factor']
+
+
+# ---------------------------------------------------------------- issue #26
+WORLD = os.path.join('src', 'simulation', 'worlds', 'worlds', 'warehouse.sdf')
+NAV_LAUNCH = os.path.join('src', 'safety_control', 'navigation', 'launch', 'navigation.launch.py')
+DEMO_LAUNCH = os.path.join('src', 'experiments', 'runner', 'launch', 'navigation_demo.launch.py')
+NAV_ROUTE = os.path.join('src', 'experiments', 'runner', 'config', 'nav_route.yaml')
+SIM = os.path.join('src', 'simulation', 'worlds', 'config', 'simulation.yaml')
+
+
+def _read(repo_root, rel):
+    with open(os.path.join(repo_root, rel), encoding='utf-8') as f:
+        return f.read()
+
+
+def test_global_costmap_defaults_to_map_sized(repo_root):
+    """Localization on a prior map keeps the Milestone 2 behaviour (static map extent)."""
+    global_p = _load(repo_root, NAV2_CFG)['global_costmap']['global_costmap']['ros__parameters']
+    assert global_p['rolling_window'] is False
+    assert global_p['track_unknown_space'] is True
+    assert _load(repo_root, NAV2_CFG)['planner_server']['ros__parameters']['GridBased'][
+        'allow_unknown'] is True
+
+
+def test_rolling_global_costmap_reaches_every_goal_from_anywhere(repo_root):
+    """While mapping online the rolling window must contain any goal inside the building.
+
+    The window is centred on the robot, so each half-size must be at least the
+    building's interior extent along that axis.
+    """
+    from autocobots_common.world_model import interior_bounds, load_world_boxes
+    global_p = _load(repo_root, NAV2_CFG)['global_costmap']['global_costmap']['ros__parameters']
+    xmin, xmax, ymin, ymax = interior_bounds(load_world_boxes(os.path.join(repo_root, WORLD)))
+    assert global_p['width'] / 2.0 >= xmax - xmin
+    assert global_p['height'] / 2.0 >= ymax - ymin
+
+    # And every scripted Nav2 goal (map frame = spawn frame) lies inside the building.
+    spawn = _load(repo_root, SIM)['spawn']
+    for goal in _load(repo_root, NAV_ROUTE)['goals']:
+        wx, wy = spawn['x'] + goal['x'], spawn['y'] + goal['y']
+        assert xmin < wx < xmax and ymin < wy < ymax, goal
+
+
+def test_slam_mapping_enables_rolling_global_costmap(repo_root):
+    nav = _read(repo_root, NAV_LAUNCH)
+    assert "DeclareLaunchArgument(\n            'global_costmap_rolling', default_value='false'" in nav
+    assert "'global_costmap.global_costmap.ros__parameters.rolling_window':" in nav
+    demo = _read(repo_root, DEMO_LAUNCH)
+    assert "'global_costmap_rolling': rolling_global_costmap" in demo
+    assert "== 'slam_mapping'" in demo
+
+
+def test_rewrite_only_touches_global_costmap(repo_root):
+    """Run Nav2's own RewrittenYaml exactly as navigation.launch.py does."""
+    rewritten = pytest.importorskip('nav2_common.launch', reason='nav2_common (ROS 2) not available')
+    from launch import LaunchContext
+    out = rewritten.RewrittenYaml(
+        source_file=os.path.join(repo_root, NAV2_CFG), root_key='',
+        param_rewrites={'autostart': 'true',
+                        'global_costmap.global_costmap.ros__parameters.rolling_window': 'true'},
+        convert_types=True).perform(LaunchContext())
+    with open(out, encoding='utf-8') as f:
+        cfg = yaml.safe_load(f)
+    global_p = cfg['global_costmap']['global_costmap']['ros__parameters']
+    local_p = cfg['local_costmap']['local_costmap']['ros__parameters']
+    assert global_p['rolling_window'] is True and global_p['width'] == 40
+    assert local_p['rolling_window'] is True and local_p['width'] == 5

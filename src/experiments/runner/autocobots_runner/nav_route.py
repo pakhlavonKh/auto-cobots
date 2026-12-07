@@ -90,13 +90,8 @@ class NavRouteRunner(Node):
             f'recoveries={fb.number_of_recoveries}'
         )
 
-    def _send_and_wait_goal(self, index: int, goal: NavGoal) -> bool:
-        label = f' ({goal.name})' if goal.name else ''
-        self.get_logger().info(
-            f'-> Nav goal {index + 1}/{len(self.cfg.goals)}{label}: '
-            f'({goal.x:.2f}, {goal.y:.2f}, yaw={goal.yaw:.2f})'
-        )
-
+    def _send_goal(self, index: int, goal: NavGoal):
+        """Send one goal; returns the goal handle, None if no handle, False on timeout."""
         pose = PoseStamped()
         pose.header.frame_id = self.cfg.frame_id
         pose.header.stamp = self.get_clock().now().to_msg()
@@ -118,10 +113,34 @@ class NavRouteRunner(Node):
                 self.get_logger().error(f'Timed out waiting for goal {index + 1} acceptance')
                 return False
             rclpy.spin_once(self, timeout_sec=0.05)
-
         if not send_future.done():
             return False
-        goal_handle = send_future.result()
+        return send_future.result()
+
+    def _send_and_wait_goal(self, index: int, goal: NavGoal) -> bool:
+        label = f' ({goal.name})' if goal.name else ''
+        self.get_logger().info(
+            f'-> Nav goal {index + 1}/{len(self.cfg.goals)}{label}: '
+            f'({goal.x:.2f}, {goal.y:.2f}, yaw={goal.yaw:.2f})'
+        )
+
+        attempts = 1 + self.cfg.reject_retries
+        goal_handle = None
+        for attempt in range(1, attempts + 1):
+            goal_handle = self._send_goal(index, goal)
+            if goal_handle is False:          # acceptance timed out
+                return False
+            if goal_handle is not None and goal_handle.accepted:
+                break
+            if attempt < attempts:
+                # Rejected before it started (e.g. robot pose not yet available while
+                # SLAM is settling); this is transient, so wait and re-send.
+                self.get_logger().warn(
+                    f'Nav goal {index + 1} not accepted (attempt {attempt}/{attempts}); '
+                    f'retrying in {self.cfg.reject_retry_delay_s:.1f}s')
+                end = time.monotonic() + self.cfg.reject_retry_delay_s
+                while rclpy.ok() and time.monotonic() < end:
+                    rclpy.spin_once(self, timeout_sec=0.05)
         if goal_handle is None or not goal_handle.accepted:
             self.get_logger().error(f'Nav goal {index + 1} was rejected')
             return False

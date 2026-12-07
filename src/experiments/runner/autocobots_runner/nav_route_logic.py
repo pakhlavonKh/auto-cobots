@@ -28,6 +28,11 @@ class NavRouteConfig:
     server_wait_timeout_s: float = 60.0
     start_delay_s: float = 2.0
     pause_between_goals_s: float = 0.5
+    # A goal *rejected* by bt_navigator never started (e.g. "Initial robot pose is
+    # not available" while slam_toolbox is still settling during online mapping).
+    # It is re-sent after reject_retry_delay_s; aborted goals are not retried.
+    reject_retries: int = 3
+    reject_retry_delay_s: float = 2.0
 
 
 def quaternion_from_yaw(yaw: float) -> Tuple[float, float, float, float]:
@@ -74,11 +79,15 @@ def parse_nav_route(raw: Dict[str, object]) -> NavRouteConfig:
     server_wait_timeout_s = float(raw.get('server_wait_timeout_s', 60.0))
     start_delay_s = float(raw.get('start_delay_s', 2.0))
     pause_between_goals_s = float(raw.get('pause_between_goals_s', 0.5))
+    reject_retries = int(raw.get('reject_retries', 3))
+    reject_retry_delay_s = float(raw.get('reject_retry_delay_s', 2.0))
 
     if goal_timeout_s <= 0.0 or server_wait_timeout_s <= 0.0:
         raise ValueError('goal_timeout_s and server_wait_timeout_s must be > 0')
     if start_delay_s < 0.0 or pause_between_goals_s < 0.0:
         raise ValueError('start_delay_s and pause_between_goals_s must be >= 0')
+    if reject_retries < 0 or reject_retry_delay_s < 0.0:
+        raise ValueError('reject_retries and reject_retry_delay_s must be >= 0')
 
     return NavRouteConfig(
         frame_id=frame_id,
@@ -87,6 +96,8 @@ def parse_nav_route(raw: Dict[str, object]) -> NavRouteConfig:
         server_wait_timeout_s=server_wait_timeout_s,
         start_delay_s=start_delay_s,
         pause_between_goals_s=pause_between_goals_s,
+        reject_retries=reject_retries,
+        reject_retry_delay_s=reject_retry_delay_s,
     )
 
 

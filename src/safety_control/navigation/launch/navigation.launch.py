@@ -1,4 +1,9 @@
-"""Launch the Nav2 navigation stack for the AutoCobots AMR."""
+"""Launch the Nav2 navigation stack for the AutoCobots AMR.
+
+global_costmap_rolling:=true makes the global costmap a robot-centred rolling
+window (size from nav2_params.yaml) instead of the size of the received map.
+Required while mapping online, where the map does not yet cover the goals.
+"""
 
 import os
 
@@ -38,7 +43,11 @@ def generate_launch_description():
         RewrittenYaml(
             source_file=params_file,
             root_key=namespace,
-            param_rewrites={'autostart': autostart},
+            param_rewrites={
+                'autostart': autostart,
+                'global_costmap.global_costmap.ros__parameters.rolling_window':
+                    LaunchConfiguration('global_costmap_rolling'),
+            },
             convert_types=True,
         ),
         allow_substs=True,
@@ -53,6 +62,10 @@ def generate_launch_description():
             'params_file',
             default_value=os.path.join(pkg_share, 'config', 'nav2_params.yaml'),
             description='Nav2 parameter file',
+        ),
+        DeclareLaunchArgument(
+            'global_costmap_rolling', default_value='false',
+            description='Robot-centred rolling global costmap (use while mapping online)',
         ),
         DeclareLaunchArgument('use_respawn', default_value='false'),
         DeclareLaunchArgument('log_level', default_value='info'),
