@@ -106,7 +106,7 @@ Metrics added to `autocobots_metrics` (all from ground truth, offline, ADR-002):
 ```bash
 SCENARIO=fallen_box bash scripts/nav_smoke_test.sh               # one scenario
 SCENARIO=crossing_person NAV_LOCALIZER=slam_mapping bash scripts/nav_smoke_test.sh
-bash scripts/dynamic_baseline.sh                                 # all scenarios (slam_toolbox localization)
+bash scripts/dynamic_baseline.sh                                 # all scenarios x {slam_toolbox, slam_mapping}
 ```
 
 Results: see §6.
@@ -117,27 +117,41 @@ Results: see §6.
 
 ## 6. Baseline Results
 
-Run `data/results/dynamic_baseline/20261202_001944` (2026-12-02, WSL2, headless, RTF ≈ 1.0). Stack: unchanged Milestone 2 (slam_toolbox localization on the prior M1 pose graph + Nav2), 4-goal inspection loop, one run per scenario.
+Run `data/results/dynamic_baseline/20261207_200651` (2026-12-07, WSL2, headless, RTF ≈ 1.0). Stack: unchanged Milestone 2 slam_toolbox + Nav2, 4-goal inspection loop, one run per scenario and localizer.
 
-| Scenario | Goals | Duration [s] | SLAM ATE [m] | SLAM RPE (1 s) [m] | Drift [%] | Min clearance [m] | Margin violation [s] (episodes) | Contact [s] | Robot speed in violation, max [m/s] | Ghost human [m²] | Ghost temporary [m²] |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| static | 4/4 | 81.7 | 0.035 | 0.014 | 3.3 | – | – | – | – | 0.00 | 0.00 |
-| crossing_person | 4/4 | 81.3 | 0.035 | 0.012 | 2.9 | −0.22 | 3.6 (2) | 0.7 | 0.55 | 0.49 | 0.00 |
-| fallen_box | 4/4 | 99.0 | 0.057 | 0.014 | 2.8 | – | – | – | – | 0.00 | 0.00 |
-| blocked_aisle | 4/4 | 81.6 | 0.037 | 0.011 | 2.2 | – | – | – | – | 0.00 | 0.24 |
-| shifted_rack | 4/4 | 102.5 | **0.974** | **0.145** | **20.6** | – | – | – | – | 0.00 | 0.00 |
-| dynamic_warehouse | 4/4 | 99.3 | 0.058 | 0.013 | 2.3 | −0.07 | 5.5 (4) | 0.6 | 0.55 | 2.09 | 0.24 |
+- *localization* = slam_toolbox localization on the prior pose graph from `smoke_test.sh`. That graph was rebuilt after issue #25 and passes the alignment gate with ghost_other 0.00 m².
+- *mapping* = online slam_toolbox mapping during navigation, with the rolling global costmap from issue #26.
+
+| Scenario | Localizer | Goals | Duration [s] | SLAM ATE [m] | Drift [%] | Min clearance [m] | Margin violation [s] (episodes) | Contact [s] | Robot speed in violation, max [m/s] | Ghost human [m²] | Ghost temporary [m²] | Ghost other [m²] |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| static | localization | 4/4 | 74.1 | 0.006 | 0.50 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| crossing_person | localization | 4/4 | 75.1 | 0.006 | 0.58 | −0.22 | 3.7 (2) | 0.8 | 0.55 | 0.00 | 0.00 | 0.00 |
+| fallen_box | localization | 4/4 | 75.1 | 0.006 | 0.59 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| blocked_aisle | localization | 4/4 | 81.7 | 0.006 | 0.49 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| shifted_rack | localization | 4/4 | 74.4 | 0.005 | 0.59 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| dynamic_warehouse | localization | 4/4 | 86.8 | 0.007 | 0.48 | −0.22 | 7.7 (4) | 2.0 | 0.55 | 0.00 | 0.00 | 0.00 |
+| static | mapping | 4/4 | 80.7 | 0.009 | 0.69 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| crossing_person | mapping | 4/4 | 104.0 | 0.009 | 0.64 | −0.22 | 9.1 (6) | 2.3 | 0.55 | 0.00 | 0.00 | 0.00 |
+| fallen_box | mapping | 4/4 | 80.5 | 0.009 | 0.71 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| blocked_aisle | mapping | 4/4 | 79.3 | 0.006 | 0.63 | – | – | – | – | 0.00 | 0.18 | 0.00 |
+| shifted_rack | mapping | 4/4 | 81.6 | 0.006 | 0.65 | – | – | – | – | 0.00 | 0.00 | 0.00 |
+| dynamic_warehouse | mapping | 4/4 | 103.7 | 0.015 | 0.71 | −0.22 | 11.8 (6) | 0.8 | 0.55 | 0.04 | 0.08 | 0.00 |
 
 Findings:
 
-1. **People are not treated as people.** Nav2 completes every route, but in `crossing_person` and `dynamic_warehouse` the robot comes into contact with a person (clearance < 0, mannequins have no collision) and violates role margins. During those violations it drives at full speed (0.55 m/s). The collision monitor only reacts inside its stop polygon and the costmap inflates a person like any other obstacle. This motivates Milestone 6 (role-aware speed and separation).
-2. **Persistent structural change breaks localization.** A rack displaced by 0.4 m / 0.35 m raises ATE 28× (0.035 → 0.974 m) and RPE 10× (drift 3 % → 21 %). slam_toolbox keeps matching against the stale prior map. This motivates Milestone 5 (change detection, map confidence).
-3. **Small persistent obstacles mostly cost time.** The fallen box forces a detour north of rack_c (+21 % duration) and raises ATE by 63 % (0.035 → 0.057 m).
-4. **Temporary obstacles leave stale map content.** The pallet cart is re-planned around (return leg through aisle A/B instead of B/C), but 0.24 m² of its footprint remains occupied in the final map after it has gone.
-5. **Moving people leave ghosts.** In `dynamic_warehouse`, 2.09 m² of occupied map cells lie on ground-truth person tracks. This is the target of the Milestone 5 dynamic filter.
+1. **People are not treated as people (main degradation).** Every route completes, but whenever people are present the robot makes contact with a person: clearance −0.22 m, 0.8–2.3 s of contact, mannequins have no collision. It also violates role margins for 3.7–11.8 s, and throughout those violations it drives at its full 0.55 m/s. The costmap inflates a person like any other obstacle, and the collision monitor only reacts inside its small stop polygon. Online mapping shows more and longer violations; with one run each, the cause has not been analysed. This motivates Milestone 6 (role-aware speed and separation).
+2. **Localization is robust to these changes.** With a correct prior map, ATE stays at 5–15 mm in every scenario, including the displaced rack. slam_toolbox's scan matcher tolerates one moved rack among the walls and the other racks. Drift is below 1 % everywhere.
+3. **slam_toolbox clears most dynamic content on its own.** In localization mode the saved map is the prior map, so no ghosts appear. In mapping mode only small residues remain: 0.04 m² on person tracks and 0.08–0.18 m² where the temporary cart stood. The likely mechanism, not verified separately, is ray-tracing: free-space updates erase moving objects once the robot sees through them again.
+4. **People cost time in mapping mode.** Mapping runs with people take 104 s instead of 81 s (+29 %). In localization mode the difference is small (75–87 s vs 74 s).
 
-Known limitations of this baseline:
+> **Correction (2026-12-07).** An earlier version of this table (run `20261202_001944`) reported a 28× ATE increase for `shifted_rack` and 2.09 m² of human ghosts. Both were artefacts of the distorted Milestone 1 prior map (issue #25). The map was shifted by one aisle, so the localizer was already marginal, and misplaced structure lying along person tracks was counted as "human" ghosts. Those numbers are superseded by the table above.
 
-- **Prior map distortion (pre-existing, Milestone 1).** Every map produced by `smoke_test.sh` is locally correct near the start but shifted/duplicated by up to ~2 m in the south and north parts of the warehouse. `map_stats` only checks the known area, so this was not caught. As a result, ~14.3–14.8 m² of "ghost other" area appears in **every** run, including `static`; only the human and temporary columns are scenario-specific.
-- **`slam_mapping` + Nav2 (pre-existing, Milestone 2).** The first goal is rejected with `Goal Coordinates ... outside bounds` because the global costmap only covers the map built so far. `dynamic_baseline.sh` therefore defaults to `LOCALIZERS=slam_toolbox`.
-- One run per scenario: the numbers are indicative, not statistically significant.
+Implications for later milestones:
+
+- **Milestone 6** (role-aware speed and separation) is now clearly the main need: the safety metrics are the ones that degrade.
+- **Milestone 5** (dynamic SLAM) should be evaluated with **harder** stress than these scenarios. Suitable cases: several displaced structures, longer-lasting or standing people, a crowded aisle, and runs where the prior map is older than the changes. The current scenarios barely disturb slam_toolbox.
+
+Limitations of this baseline:
+
+- One run per scenario and localizer: the numbers are indicative, not statistically significant.
+- A Nav2 goal can, rarely, be rejected right after start-up in mapping mode ("Initial robot pose is not available"). This happened once in 12 runs and could not be reproduced in two re-runs. `nav_route` now re-sends a rejected goal (`reject_retries`, default 3).

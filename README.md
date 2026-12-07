@@ -174,6 +174,8 @@ Run the automated headless smoke test (launches simulation + SLAM + scripted rou
 bash scripts/smoke_test.sh
 ```
 
+The smoke test fails if more than 1.0 m² of the saved map's occupied cells are not explained by the walls, racks and boxes of `warehouse.sdf` (`SMOKE_MAX_GHOST_OTHER`).
+
 ---
 
 ## 🧭 Milestone 2 — Nav2 Navigation, SLAM Localization & ATE/RPE Metrics
@@ -243,10 +245,11 @@ Ground truth for evaluation only (ADR-002): `/ground_truth/humans`, `/ground_tru
 
 ```bash
 SCENARIO=fallen_box bash scripts/nav_smoke_test.sh                  # one scenario (localization on prior map)
-bash scripts/dynamic_baseline.sh                                    # all six scenarios
+SCENARIO=crossing_person NAV_LOCALIZER=slam_mapping bash scripts/nav_smoke_test.sh   # online mapping + Nav2
+bash scripts/dynamic_baseline.sh                                    # all six scenarios x {slam_toolbox, slam_mapping}
 ```
 
-Known limitations: maps from `smoke_test.sh` are distorted far from the start, and `localizer:=slam_mapping` with Nav2 rejects goals outside the map built so far. See §6 of the Milestone 3 document.
+`smoke_test.sh` also checks the saved map against the static world (`map_ghosting --max-ghost-other 1.0`), so a map shifted by SLAM no longer passes (issue #25). With `localizer:=slam_mapping` the global costmap is a 40 m robot-centred rolling window, so goals beyond the map built so far are accepted (issue #26).
 
 Each run reports ATE/RPE, human-robot separation (minimum clearance, margin violations, contacts, and robot speed during violations) and map ghosting (human, temporary and other ghost area). `dynamic_baseline.sh` aggregates the runs into `data/results/dynamic_baseline/<timestamp>/summary.{csv,md}`.
 
