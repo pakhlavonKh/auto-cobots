@@ -22,7 +22,7 @@ SIM = os.path.join('src', 'simulation', 'worlds', 'config', 'simulation.yaml')
 NAV_ROUTE = os.path.join('src', 'experiments', 'runner', 'config', 'nav_route.yaml')
 ROBOT = os.path.join('src', 'simulation', 'robot', 'config', 'robot.yaml')
 SCENARIOS = ['static', 'crossing_person', 'blocked_aisle', 'fallen_box', 'shifted_rack',
-             'dynamic_warehouse']
+             'dynamic_warehouse', 'person_dataset']
 
 
 @pytest.fixture(scope='module')

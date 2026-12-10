@@ -1,0 +1,65 @@
+# Person dataset capture scene (issue #29): three workers, three visitors and three
+# children spread over every part of the warehouse, walking and standing, so that
+# dataset_capture (autocobots_dataset) can view each role at all distances, angles
+# and behind shelves / pallets. World frame.
+#   - aisles between the racks: one worker and one visitor walking (racks hide them
+#     from most outside viewpoints)
+#   - north outer aisle: visitor walking; west zone: worker walking a loop
+#   - west staging zone: child walking laps (as in dynamic_warehouse)
+#   - child standing just north of pallet_stack_2 (1.0 m high): from the south only
+#     the head shows (heavy occlusion), from the east the child is fully visible
+#   - standing worker (east zone) and visitor (near the office block)
+#   - child walking a loop in the east zone
+name: person_dataset
+description: >
+  Nine people (3 workers, 3 visitors, 3 children), walking and standing in the aisles,
+  the open zones and behind low pallet stacks, for synthetic pedestrian dataset capture.
+world: warehouse.sdf
+avatars:
+  - name: worker_aisle_south
+    role: worker
+    path: [[-2.5, -1.3], [4.5, -1.3]]
+    mode: pingpong
+    dwell_s: 1.0
+  - name: worker_west_loop
+    role: worker
+    path: [[-3.9, 0.6], [-6.2, 0.6], [-6.2, 2.0], [-3.9, 2.0]]
+    mode: loop
+    dwell_s: 1.5
+    start_s: 3.0
+  - name: worker_east_standing
+    role: worker
+    path: [[6.3, -3.5]]
+    yaw: 2.4
+  - name: visitor_aisle_north
+    role: visitor
+    path: [[4.5, 1.3], [-2.5, 1.3]]
+    mode: pingpong
+    dwell_s: 2.0
+  - name: visitor_north_outer
+    role: visitor
+    path: [[-2.0, 4.3], [4.5, 4.3]]
+    mode: pingpong
+    dwell_s: 2.0
+    start_s: 6.0
+  - name: visitor_office_standing
+    role: visitor
+    path: [[-6.0, 4.3]]
+    yaw: -0.8
+  - name: child_staging_loop
+    role: child
+    path: [[-6.6, -4.6], [-4.9, -4.6], [-4.9, -3.8], [-6.6, -3.8]]
+    mode: loop
+    dwell_s: 1.5
+  - name: child_behind_pallet
+    role: child
+    path: [[-7.4, 3.1]]
+    yaw: -1.2
+  - name: child_east_loop
+    role: child
+    path: [[5.8, 0.5], [7.0, 0.5], [7.0, -1.0], [5.8, -1.0]]
+    mode: loop
+    dwell_s: 1.0
+    start_s: 2.0
+props: []
+events: []

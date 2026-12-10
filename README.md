@@ -253,3 +253,17 @@ bash scripts/dynamic_baseline.sh                                    # all six sc
 
 Each run reports ATE/RPE, human-robot separation (minimum clearance, margin violations, contacts, and robot speed during violations) and map ghosting (human, temporary and other ghost area). `dynamic_baseline.sh` aggregates the runs into `data/results/dynamic_baseline/<timestamp>/summary.{csv,md}`.
 
+---
+
+## 🧍 Milestone 4 — Pedestrian Dataset (synthetic RGB-D + LiDAR)
+
+- Synthetic dataset capture, labels and splits: [doc/architecture/milestone-4-person-dataset.md](doc/architecture/milestone-4-person-dataset.md)
+- Public pedestrian datasets (sources, schemas, licenses, download notes): [ref/datasets/README.md](ref/datasets/README.md)
+
+```bash
+bash scripts/generate_person_dataset.sh                         # capture + train/val/test splits
+DATASET_VIEWPOINTS=10 bash scripts/generate_person_dataset.sh   # quick check
+```
+
+Raw frames go to `data/synthetic/person_dataset/<name>/`, the YOLO + COCO export to `data/processed/person_dataset/<name>/` (both git-ignored).
+
