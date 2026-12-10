@@ -23,6 +23,7 @@ Place individual ROS 2 packages directly inside the corresponding existing modul
 | `src/common/` | `autocobots_common` | ament_python | M3 |
 | `src/simulation/human_avatars/` | `autocobots_human_avatars` | ament_python | M3 |
 | `src/simulation/scripted_events/` | `autocobots_scenarios` | ament_python | M3 |
+| `src/experiments/logging/` | `autocobots_dataset` (synthetic sensor + label recording) | ament_python | M4 |
 
 Automated tests live under `tests/` mirroring the `src/` layout (e.g. `tests/simulation/robot/`, `tests/simulation/scripted_events/`, `tests/interfaces/`, `tests/common/`). Test file names are unique across `tests/` because pytest runs without `__init__.py` packages. Empty sibling directories keep their `.gitkeep` files until their respective milestone begins.
 
@@ -30,4 +31,4 @@ Automated tests live under `tests/` mirroring the `src/` layout (e.g. `tests/sim
 
 - Colcon discovers and builds all packages directly inside `src/` without moving or renaming existing directories.
 - Each module remains strictly scoped to its architectural boundary (simulation assets in `simulation/`, SLAM parameters in `slam/baseline/`, repeatable test drivers and verification tools in `experiments/runner/`, shared contracts in `interfaces/`, ROS-independent helpers in `common/`).
-- Package dependency order (no cycles): `common`, `interfaces` → `human_avatars` → `scenarios` (also needs `gazebo`) → `metrics` → `runner`.
+- Package dependency order (no cycles): `common`, `interfaces` → `human_avatars` → `scenarios` (also needs `gazebo`) → `metrics` → `runner`; `dataset` depends on `common`, `interfaces`, `human_avatars` and `scenarios`.

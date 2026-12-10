@@ -1,0 +1,23 @@
+# dataset_capture defaults (issue #29). Override per run with --ros-args -p name:=value;
+# scripts/generate_person_dataset.sh sets scenario_file, output_dir, seed and run_id.
+dataset_capture:
+  ros__parameters:
+    use_sim_time: true
+    mode: teleport                 # teleport (sampled viewpoints) | passive (robot driven elsewhere)
+    num_viewpoints: 150
+    frames_per_viewpoint: 2
+    frame_spacing_s: 0.5           # sim time between frames of one viewpoint (people move ~0.5 m)
+    settle_s: 0.8                  # wait after set_pose before checking the robot pose
+    warmup_s: 8.0                  # sim time before the first viewpoint (avatars started)
+    viewpoint_timeout_s: 6.0
+    distance_bins: [0.8, 2.0, 4.0, 6.0, 8.0]   # camera-to-target distance strata [m]
+    yaw_jitter: 0.7                # rad; > hfov/2 (0.6), so some targets are truncated
+    partial_fraction: 0.35         # share of viewpoints sampled behind static structure
+    person_clearance: 0.8          # robot keeps this distance from every person [m]
+    robot_clearance: 0.45          # robot base to walls / racks / props [m]
+    occluder_margin: 0.2           # depth gap in front of a person that hides it [m]
+    ground_truth_lag_s: 0.001      # use /ground_truth/humans strictly older than the image:
+                                   # Gazebo renders the previous avatar tick (see doc §2)
+    passive_rate_hz: 1.0
+    max_frames: 0                  # passive mode: stop after this many frames (0 = never)
+    max_wall_s: 3600.0
