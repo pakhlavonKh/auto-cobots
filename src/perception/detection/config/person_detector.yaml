@@ -1,0 +1,18 @@
+# 2D person detector (issue #30). Checked against the camera bridge by
+# tests/perception/detection/test_detector_config.py.
+person_detector:
+  ros__parameters:
+    model_path: ""          # "" = <repo>/models/exported/person_detector.onnx
+    image_topic: "/camera/color/image_raw"
+    camera_info_topic: "/camera/camera_info"
+    detections_topic: "/perception/detections_2d"
+    # Model classes that count as a person: our single-class model ('person'),
+    # our role model (worker/visitor/child) or a COCO-pretrained baseline ('person').
+    person_classes: ["person", "worker", "visitor", "child"]
+    conf_threshold: 0.25
+    iou_threshold: 0.5
+    max_detections: 50
+    min_height_px: 8.0      # smaller boxes are dropped (dataset ignores < 12 px)
+    num_threads: 0          # 0 = ONNX Runtime default
+    publish_debug_image: false
+    stats_period_s: 10.0

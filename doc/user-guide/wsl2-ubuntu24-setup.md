@@ -55,7 +55,11 @@ sudo apt-get install -y --no-install-recommends \
     ros-dev-tools \
     python3-pip \
     python3-pytest \
+    python3-opencv \
     mesa-utils
+
+# Person detector runtime (issue #30)
+pip3 install --user --break-system-packages "onnxruntime>=1.18,<2"
 
 # 3. Initialize rosdep & shell environment
 sudo rosdep init
