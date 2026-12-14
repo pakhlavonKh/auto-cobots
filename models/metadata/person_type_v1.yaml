@@ -1,0 +1,22 @@
+model_id: person_type_v1
+version: 1.0.0
+task: human_role_classification
+issue: AC-33
+privacy_compliance: ADR-002
+inputs:
+  - rgb_crop (upper torso and head regions)
+  - metric_height_m (3D bounding box Z extent)
+  - track_history (session-local track_id temporal EMA)
+outputs:
+  roles:
+    0: UNKNOWN   # conservative fallback (triggers strictest 1.0 m safety margin)
+    1: WORKER    # hi-vis vest + hard hat, mean height 1.78 m
+    2: VISITOR   # dark-blue jacket, no hat, mean height 1.72 m
+    3: CHILD     # red shirt, mean height 1.15 m
+calibration:
+  confidence_threshold: 0.60
+  temporal_ema_alpha: 0.45
+  occlusion_confidence_penalty: 0.50
+artifacts:
+  checkpoint: models/checkpoints/person_type/person_type_v1.npz
+  exported: models/exported/person_type_v1.json
