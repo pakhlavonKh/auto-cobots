@@ -1,0 +1,55 @@
+# Metric 3D person detection (issue #31). Defaults mirror the dataclasses in
+# lidar_people.py / lifting.py / fusion.py; tests check that they agree.
+person_detector_3d:
+  ros__parameters:
+    detections_2d_topic: "/perception/detections_2d"
+    depth_topic: "/camera/depth/image_raw"
+    camera_info_topic: "/camera/camera_info"
+    scan_topic: "/scan"
+    output_topic: "/perception/detections_3d"
+    output_frame: "odom"            # each source is transformed here at its own stamp
+    publish_source_topics: false    # also publish .../camera and .../lidar
+    camera_timeout: 0.5             # s without 2D detections -> LiDAR-only output
+    max_scan_dt: 0.15
+    max_depth_dt: 0.005
+    min_score_2d: 0.25
+    tf_timeout: 0.0              # never block; fall back to the latest TF
+    use_lidar: true
+    use_camera: true
+
+    lidar:
+      jump_distance: 0.12
+      jump_beams: 2.0
+      foreground_margin: 0.15
+      max_person_width: 0.36
+      flat_width: 0.18
+      flat_tolerance: 0.02
+      corner_tolerance: 0.015
+      corner_min_side: 0.10
+      max_leg_pair_gap: 0.45
+      leg_radius: 0.05
+      max_range: 10.0
+      sigma_two_legs: 0.015
+      sigma_wide_blob: 0.025
+      sigma_one_leg: 0.07
+      sigma_range_k: 0.002
+
+    camera:
+      depth_near: 0.2
+      depth_far: 8.0
+      mode_window: 0.30
+      min_valid: 12
+      surface_to_centre: 0.14
+      use_ground_fallback: true
+      sigma_along: 0.06
+      sigma_along_k: 0.015
+      sigma_across: 0.03
+      sigma_across_k: 0.006
+      sigma_ground_along: 0.25
+      sigma_ground_along_k: 0.06
+
+    fusion:
+      gate_chi2: 9.21
+      gate_distance: 0.8
+      unconfirmed_lidar_scale: 0.6
+      person_speed_sigma: 2.5       # m/s: LiDAR covariance grows by (2.5 * |scan - image dt|)^2

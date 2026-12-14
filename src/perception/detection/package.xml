@@ -3,12 +3,14 @@
 <package format="3">
   <name>autocobots_detection</name>
   <version>0.1.0</version>
-  <description>2D person detection on the RGB camera with an exported YOLO model (ONNX Runtime). Publishes autocobots_interfaces/PersonDetection2DArray. Uses no ground truth (ADR-002).</description>
+  <description>Person detection: 2D detection on the RGB camera with an exported YOLO model (ONNX Runtime), publishing PersonDetection2DArray, and metric 3D detection (depth lifting, LiDAR leg clustering, camera+LiDAR fusion) publishing PersonDetection3DArray. Uses no ground truth (ADR-002).</description>
   <maintainer email="autocobots@example.com">AutoCobots Team</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <exec_depend>autocobots_interfaces</exec_depend>
   <exec_depend>autocobots_common</exec_depend>
   <exec_depend>python3-numpy</exec_depend>

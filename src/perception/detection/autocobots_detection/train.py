@@ -110,7 +110,7 @@ def main(argv=None) -> int:
     with open(meta_path, 'w', encoding='utf-8') as fh:
         yaml.safe_dump(meta, fh, sort_keys=False, allow_unicode=True)
     print(f'exported {target}\nmetadata {meta_path}\n'
-          f'next: evaluate_person_detector --model {target} --dataset '
+          f'next: ros2 run autocobots_detection evaluate_person_detector --model {target} --dataset '
           f'{os.path.dirname(os.path.abspath(args.data))} --split test')
     return 0
 

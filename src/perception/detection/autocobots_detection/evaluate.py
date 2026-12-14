@@ -1,6 +1,6 @@
 """Evaluate an exported person detector on a split of the synthetic dataset (issue #30).
 
-    evaluate_person_detector --model models/exported/person_detector.onnx \
+    ros2 run autocobots_detection evaluate_person_detector --model models/exported/person_detector.onnx \
         --dataset data/processed/person_dataset/<name> --split test \
         --output data/results/detection/<name>
 
