@@ -19,14 +19,16 @@ setup(
     zip_safe=True,
     maintainer='AutoCobots Team',
     maintainer_email='autocobots@example.com',
-    description='2D RGB person detector (exported YOLO, ONNX Runtime) publishing '
-                'PersonDetection2DArray.',
+    description='Person detection: 2D RGB detector (exported YOLO, ONNX Runtime) and '
+                'metric 3D detection from depth + LiDAR legs with camera/LiDAR fusion.',
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
             'person_detector = autocobots_detection.detector_node:main',
             'evaluate_person_detector = autocobots_detection.evaluate:main',
             'train_person_detector = autocobots_detection.train:main',
+            'person_detector_3d = autocobots_detection.detector3d_node:main',
+            'evaluate_detections_3d = autocobots_detection.evaluate3d:main',
         ],
     },
 )

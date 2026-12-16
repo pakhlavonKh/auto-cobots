@@ -82,7 +82,7 @@ This writes `models/exported/person_detector.onnx` and `models/metadata/person_d
 fine-tuning gained:
 
 ```bash
-evaluate_person_detector --model models/exported/person_detector.onnx \
+ros2 run autocobots_detection evaluate_person_detector --model models/exported/person_detector.onnx \
     --dataset data/processed/person_dataset/v1 --split test \
     --output data/results/detection/v1 --min-precision 0.9 --min-recall 0.9
 ```
