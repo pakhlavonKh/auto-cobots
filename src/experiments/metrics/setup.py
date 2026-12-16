@@ -24,6 +24,8 @@ setup(
             'evaluate_run = autocobots_metrics.evaluate_run:main',
             'map_ghosting = autocobots_metrics.map_ghosting:main',
             'summarize_baseline = autocobots_metrics.summarize_baseline:main',
+            'perception_recorder = autocobots_metrics.perception_recorder:main',
+            'evaluate_perception = autocobots_metrics.evaluate_perception:main',
         ],
     },
 )

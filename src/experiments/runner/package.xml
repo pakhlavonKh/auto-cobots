@@ -20,6 +20,8 @@
   <exec_depend>autocobots_slam</exec_depend>
   <exec_depend>autocobots_navigation</exec_depend>
   <exec_depend>autocobots_metrics</exec_depend>
+  <exec_depend>autocobots_detection</exec_depend>
+  <!-- perception_demo also uses autocobots_tracking and autocobots_person_type when built (optional) -->
   <exec_depend>rviz2</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
