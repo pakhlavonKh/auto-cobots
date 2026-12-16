@@ -1,0 +1,112 @@
+model: person_detector
+version: v1_zerda
+created: '2026-12-13T18:46:01'
+issue: 30
+base_weights: yolo11n.pt
+framework: ultralytics
+classes:
+- person
+train:
+  epochs: 100
+  imgsz: 640
+  batch: 16
+  seed: 30
+  patience: 30
+export:
+  format: onnx
+  input_hw:
+  - 384
+  - 640
+  opset: 17
+  file: models/exported/person_detector.onnx
+  sha256: 674895846a67d5d341a10afa4981bd120162f0bd8dcef9998e44eb4f53d9cc2c
+dataset:
+  data_yaml: data/processed/person_dataset/v1_zerda/data.yaml
+  manifest:
+    train:
+      frames: 422
+      groups: 211
+      negatives: 37
+      persons: 552
+      ignored: 77
+      by_role:
+        child: 174
+        visitor: 151
+        worker: 227
+      by_distance:
+        0-2m: 115
+        2-4m: 144
+        4-6m: 147
+        6-8m: 109
+        '>8m': 37
+      by_occlusion:
+        heavy: 36
+        none: 479
+        partial: 37
+      by_view:
+        back: 119
+        front: 209
+        side: 224
+      by_scenario:
+        dynamic_warehouse: 194
+        person_dataset: 228
+    val:
+      frames: 90
+      groups: 45
+      negatives: 14
+      persons: 101
+      ignored: 16
+      by_role:
+        child: 31
+        visitor: 28
+        worker: 42
+      by_distance:
+        0-2m: 26
+        2-4m: 21
+        4-6m: 22
+        6-8m: 23
+        '>8m': 9
+      by_occlusion:
+        heavy: 4
+        none: 94
+        partial: 3
+      by_view:
+        back: 11
+        front: 45
+        side: 45
+      by_scenario:
+        dynamic_warehouse: 56
+        person_dataset: 34
+    test:
+      frames: 88
+      groups: 44
+      negatives: 6
+      persons: 104
+      ignored: 11
+      by_role:
+        child: 32
+        visitor: 31
+        worker: 41
+      by_distance:
+        0-2m: 25
+        2-4m: 32
+        4-6m: 23
+        6-8m: 22
+        '>8m': 2
+      by_occlusion:
+        heavy: 4
+        none: 93
+        partial: 7
+      by_view:
+        back: 24
+        front: 45
+        side: 35
+      by_scenario:
+        dynamic_warehouse: 50
+        person_dataset: 38
+val_metrics_ultralytics:
+  metrics/precision(B): 0.9606108152575735
+  metrics/recall(B): 0.9801980198019802
+  metrics/mAP50(B): 0.9770268489165002
+  metrics/mAP50-95(B): 0.9545534525800466
+  fitness: 0.9545534525800466

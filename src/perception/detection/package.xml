@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>autocobots_detection</name>
+  <version>0.1.0</version>
+  <description>2D person detection on the RGB camera with an exported YOLO model (ONNX Runtime). Publishes autocobots_interfaces/PersonDetection2DArray. Uses no ground truth (ADR-002).</description>
+  <maintainer email="autocobots@example.com">AutoCobots Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>autocobots_interfaces</exec_depend>
+  <exec_depend>autocobots_common</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <!-- onnxruntime has no Ubuntu 24.04 apt package: installed with pip (docker/Dockerfile,
+       doc/user-guide/wsl2-ubuntu24-setup.md). Training needs ultralytics, offline only. -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

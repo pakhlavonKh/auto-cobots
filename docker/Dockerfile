@@ -18,9 +18,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-jazzy-tf2-tools \
         python3-pytest \
         python3-yaml \
+        python3-pip \
+        python3-opencv \
         mesa-utils \
         git \
     && rm -rf /var/lib/apt/lists/*
+
+# Person detector runtime (issue #30); no apt package on Ubuntu 24.04.
+RUN pip3 install --no-cache-dir --break-system-packages "onnxruntime>=1.18,<2"
 
 ENV ROS_DISTRO=jazzy \
     COLCON_BUILD_BASE=/colcon/build \

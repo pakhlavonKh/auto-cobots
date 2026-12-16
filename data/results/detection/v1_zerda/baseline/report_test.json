@@ -1,0 +1,87 @@
+{
+  "threshold": 0.25,
+  "num_gt": 104,
+  "tp": 0,
+  "fp": 0,
+  "fn": 104,
+  "precision": NaN,
+  "recall": 0.0,
+  "f1": 0.0,
+  "ap50": 0.0016722408026755853,
+  "recall_by": {
+    "role": {
+      "child": {
+        "recall": 0.0,
+        "n": 32
+      },
+      "visitor": {
+        "recall": 0.0,
+        "n": 31
+      },
+      "worker": {
+        "recall": 0.0,
+        "n": 41
+      }
+    },
+    "distance": {
+      "0-2 m": {
+        "recall": 0.0,
+        "n": 25
+      },
+      "2-4 m": {
+        "recall": 0.0,
+        "n": 32
+      },
+      "4-6 m": {
+        "recall": 0.0,
+        "n": 23
+      },
+      "6-8 m": {
+        "recall": 0.0,
+        "n": 22
+      },
+      ">8 m": {
+        "recall": 0.0,
+        "n": 2
+      }
+    },
+    "occlusion": {
+      "heavy": {
+        "recall": 0.0,
+        "n": 4
+      },
+      "none": {
+        "recall": 0.0,
+        "n": 93
+      },
+      "partial": {
+        "recall": 0.0,
+        "n": 7
+      }
+    },
+    "view": {
+      "back": {
+        "recall": 0.0,
+        "n": 24
+      },
+      "front": {
+        "recall": 0.0,
+        "n": 45
+      },
+      "side": {
+        "recall": 0.0,
+        "n": 35
+      }
+    }
+  },
+  "split": "test",
+  "images": 88,
+  "latency_ms": {
+    "median": 84.31646700012152,
+    "p95": 98.25811600009045,
+    "max": 116.0275619999993
+  },
+  "max_rate_hz": 11.860079478882325,
+  "model": "/content/work/models/exported/coco_yolo11n_baseline.onnx",
+  "dataset": "/content/work/data/processed/person_dataset/v1_zerda"
+}
