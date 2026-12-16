@@ -1,0 +1,12 @@
+person_role_classifier:
+  ros__parameters:
+    tracked_input_topic: /perception/tracked_persons
+    detections_3d_topic: /perception/detections_3d
+    detections_2d_topic: /perception/detections_2d
+    image_topic: /camera/rgb/image_raw
+    output_topic: /perception/classified_persons
+    confidence_threshold: 0.60
+    temporal_ema_alpha: 0.45
+    track_history_timeout_s: 3.0
+    occlusion_confidence_penalty: 0.50
+    model_weights_path: models/exported/person_type_v1.json

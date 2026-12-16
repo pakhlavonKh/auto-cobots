@@ -25,6 +25,7 @@ Place individual ROS 2 packages directly inside the corresponding existing modul
 | `src/simulation/scripted_events/` | `autocobots_scenarios` | ament_python | M3 |
 | `src/experiments/logging/` | `autocobots_dataset` (synthetic sensor + label recording) | ament_python | M4 |
 | `src/perception/tracking/` | `autocobots_tracking` (anonymous multi-object person tracker) | ament_python | M4 |
+| `src/perception/person_type/` | `autocobots_person_type` (anonymous human role classifier) | ament_python | M4 |
 
 Automated tests live under `tests/` mirroring the `src/` layout (e.g. `tests/simulation/robot/`, `tests/simulation/scripted_events/`, `tests/interfaces/`, `tests/common/`). Test file names are unique across `tests/` because pytest runs without `__init__.py` packages. Empty sibling directories keep their `.gitkeep` files until their respective milestone begins.
 
