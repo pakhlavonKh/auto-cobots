@@ -1,0 +1,14 @@
+person_tracker:
+  ros__parameters:
+    input_topic: /perception/detections_3d
+    output_topic: /perception/tracked_persons
+    high_score_thresh: 0.55
+    low_score_thresh: 0.25
+    mahalanobis_gate: 9.21
+    euclidean_gate_m: 1.5
+    min_hits: 2
+    max_age_s: 1.5
+    process_noise_pos: 0.05
+    process_noise_vel: 0.80
+    initial_vel_var: 1.00
+    max_speed_mps: 3.5

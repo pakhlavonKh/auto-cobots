@@ -16,7 +16,7 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 for pkg_dir in ('src/experiments/runner', 'src/experiments/metrics',
                 'src/experiments/logging', 'src/common',
                 'src/simulation/human_avatars', 'src/simulation/scripted_events',
-                'src/perception/detection'):
+                'src/perception/detection', 'src/perception/tracking'):
     path = os.path.join(REPO_ROOT, pkg_dir)
     if path not in sys.path:
         sys.path.insert(0, path)
