@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    container:
+      image: osrf/ros:jazzy-desktop-full
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python test dependencies
+        run: |
+          apt-get update && apt-get install -y python3-pytest python3-yaml python3-numpy
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src -r -y || true
+
+      - name: Build ROS 2 workspace
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src
+
+      - name: Run test suite
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          chmod +x scripts/*.sh
+          ./scripts/test.sh -v
