@@ -1,0 +1,87 @@
+{
+  "threshold": 0.25,
+  "num_gt": 104,
+  "tp": 97,
+  "fp": 8,
+  "fn": 7,
+  "precision": 0.9238095238095239,
+  "recall": 0.9326923076923077,
+  "f1": 0.9282296650717704,
+  "ap50": 0.9677001227708774,
+  "recall_by": {
+    "role": {
+      "child": {
+        "recall": 0.96875,
+        "n": 32
+      },
+      "visitor": {
+        "recall": 0.8709677419354839,
+        "n": 31
+      },
+      "worker": {
+        "recall": 0.9512195121951219,
+        "n": 41
+      }
+    },
+    "distance": {
+      "0-2 m": {
+        "recall": 0.92,
+        "n": 25
+      },
+      "2-4 m": {
+        "recall": 0.875,
+        "n": 32
+      },
+      "4-6 m": {
+        "recall": 0.9565217391304348,
+        "n": 23
+      },
+      "6-8 m": {
+        "recall": 1.0,
+        "n": 22
+      },
+      ">8 m": {
+        "recall": 1.0,
+        "n": 2
+      }
+    },
+    "occlusion": {
+      "heavy": {
+        "recall": 1.0,
+        "n": 4
+      },
+      "none": {
+        "recall": 0.9247311827956989,
+        "n": 93
+      },
+      "partial": {
+        "recall": 1.0,
+        "n": 7
+      }
+    },
+    "view": {
+      "back": {
+        "recall": 0.9166666666666666,
+        "n": 24
+      },
+      "front": {
+        "recall": 0.9111111111111111,
+        "n": 45
+      },
+      "side": {
+        "recall": 0.9714285714285714,
+        "n": 35
+      }
+    }
+  },
+  "split": "test",
+  "images": 88,
+  "latency_ms": {
+    "median": 56.46928649991878,
+    "p95": 68.56768700005202,
+    "max": 75.65920699994422
+  },
+  "max_rate_hz": 17.70874154752138,
+  "model": "/content/work/models/exported/person_detector.onnx",
+  "dataset": "/content/work/data/processed/person_dataset/v1_zerda"
+}

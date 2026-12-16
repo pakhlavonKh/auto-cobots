@@ -1,0 +1,22 @@
+# Expected ROS 2 interfaces for the Milestone 4 perception chain (perception_demo.launch.py).
+# Sensors + perception outputs; ground truth is consumed only by perception_recorder (ADR-002).
+topics:
+  /clock:                          {type: rosgraph_msgs/msg/Clock,     min_rate_hz: 10.0}
+  /scan:                           {type: sensor_msgs/msg/LaserScan,   min_rate_hz: 3.0}
+  /odom:                           {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /tf:                             {type: tf2_msgs/msg/TFMessage,      min_rate_hz: 8.0}
+  /camera/color/image_raw:         {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/depth/image_raw:         {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/camera_info:             {type: sensor_msgs/msg/CameraInfo,  min_rate_hz: 2.0}
+  /perception/detections_2d:       {type: autocobots_interfaces/msg/PersonDetection2DArray, min_rate_hz: 1.0}
+  /perception/detections_3d:       {type: autocobots_interfaces/msg/PersonDetection3DArray, min_rate_hz: 2.0}
+  /perception/tracked_persons:     {type: autocobots_interfaces/msg/TrackedPersonArray,    min_rate_hz: 2.0}
+  /perception/classified_persons:  {type: autocobots_interfaces/msg/TrackedPersonArray,    min_rate_hz: 1.0}
+  # Ground truth (evaluation only, ADR-002)
+  /ground_truth/odom:              {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /ground_truth/humans:            {type: autocobots_interfaces/msg/TrackedPersonArray, min_rate_hz: 5.0}
+
+transforms:
+  - [odom, base_link]
+  - [base_link, laser]
+  - [base_link, camera_optical_frame]

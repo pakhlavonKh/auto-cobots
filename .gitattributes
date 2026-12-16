@@ -1,0 +1,11 @@
+# Shell scripts and ROS files are executed inside Linux containers: force LF endings.
+*.sh        text eol=lf
+*.py        text eol=lf
+*.xacro     text eol=lf
+*.urdf      text eol=lf
+*.sdf       text eol=lf
+*.yaml      text eol=lf
+*.rviz      text eol=lf
+Dockerfile  text eol=lf
+*.docx      binary
+*.pgm       binary

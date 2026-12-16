@@ -1,0 +1,5 @@
+# Select a type-dependent behaviour profile (e.g. default, cautious, child_zone).
+string profile
+---
+bool success
+string message

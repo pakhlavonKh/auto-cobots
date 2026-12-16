@@ -1,0 +1,29 @@
+# Expected ROS 2 interfaces for Milestone 3 dynamic scenarios
+# (Milestone 2 navigation stack + new sensors + evaluation-only ground truth).
+topics:
+  /clock:                   {type: rosgraph_msgs/msg/Clock,     min_rate_hz: 10.0}
+  /scan:                    {type: sensor_msgs/msg/LaserScan,   min_rate_hz: 3.0}
+  /odom:                    {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /tf:                      {type: tf2_msgs/msg/TFMessage,      min_rate_hz: 8.0}
+  /joint_states:            {type: sensor_msgs/msg/JointState,  min_rate_hz: 3.0}
+  /map:                     {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /global_costmap/costmap:  {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /local_costmap/costmap:   {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
+  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /robot_description:       {type: std_msgs/msg/String,         min_rate_hz: 0.0}
+  /imu:                     {type: sensor_msgs/msg/Imu,         min_rate_hz: 20.0}
+  /camera/color/image_raw:  {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/depth/image_raw:  {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}
+  /camera/camera_info:      {type: sensor_msgs/msg/CameraInfo,  min_rate_hz: 2.0}
+  # Ground truth (evaluation only, ADR-002)
+  /ground_truth/odom:       {type: nav_msgs/msg/Odometry,       min_rate_hz: 8.0}
+  /ground_truth/humans:     {type: autocobots_interfaces/msg/TrackedPersonArray, min_rate_hz: 5.0}
+  /ground_truth/scenario_events: {type: autocobots_interfaces/msg/ScenarioEvent, min_rate_hz: 0.0}
+
+transforms:
+  - [map, odom]
+  - [odom, base_link]
+  - [base_link, laser]
+  - [map, laser]
+  - [base_link, camera_optical_frame]
+  - [base_link, imu_link]
