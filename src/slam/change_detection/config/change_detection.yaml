@@ -1,0 +1,22 @@
+change_detector:
+  ros__parameters:
+    scan_topic: /scan_static
+    map_topic: /map
+    map_patch_topic: /slam/map_patch
+    relocalization_cue_topic: /slam/relocalization_cue
+    change_summary_topic: /slam/change_summary
+    map_frame: map
+
+    occ_threshold: 50
+    free_value: 0
+    persistent_occ_threshold: 5
+    persistent_free_threshold: 5
+    clear_free_threshold: 3
+    clear_occ_threshold: 3
+    min_obs_dt_s: 0.4
+    max_ray_range_m: 12.0
+    max_range_margin_m: 0.02
+    neighbor_occ_guard_cells: 1
+    relocalization_mismatch_cells: 15
+    relocalization_removed_cells: 8
+    tf_timeout_s: 0.05

@@ -43,6 +43,8 @@ GATE_METRICS="${NAV_GATE_METRICS:-1}"
 SCENARIO="${SCENARIO:-}"
 [ "$SCENARIO" = "none" ] && SCENARIO=""
 LOCALIZER="${NAV_LOCALIZER:-slam_toolbox}"
+SLAM_MODE="${SLAM_MODE:-baseline}"
+ENABLE_EKF="${ENABLE_EKF:-false}"
 
 OUT="${NAV_OUT_DIR:-$REPO_ROOT/data/results/nav_smoke/$(date +%Y%m%d_%H%M%S)}"
 METRICS_DIR="$OUT/metrics"
@@ -106,12 +108,13 @@ fi
 
 echo "[nav_smoke] output:    $OUT"
 echo "[nav_smoke] scenario:  ${SCENARIO:-none}"
-echo "[nav_smoke] localizer: $LOCALIZER ${POSEGRAPH:+(posegraph: $POSEGRAPH)}"
+echo "[nav_smoke] localizer: $LOCALIZER (slam_mode=$SLAM_MODE, enable_ekf=$ENABLE_EKF) ${POSEGRAPH:+(posegraph: $POSEGRAPH)}"
 # setsid: the launch gets its own process group so that every node it started
 # (including orphans) can be stopped together at the end.
 setsid ros2 launch autocobots_runner navigation_demo.launch.py \
     headless:=true rviz:=false drive:=true record_metrics:=true \
-    localizer:="$LOCALIZER" metrics_dir:="$METRICS_DIR" \
+    localizer:="$LOCALIZER" slam_mode:="$SLAM_MODE" enable_ekf:="$ENABLE_EKF" \
+    metrics_dir:="$METRICS_DIR" \
     "${LAUNCH_EXTRA[@]}" \
     > "$OUT/launch.log" 2>&1 &
 LAUNCH_PID=$!

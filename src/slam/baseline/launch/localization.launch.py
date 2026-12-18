@@ -51,10 +51,17 @@ def _launch_localization(context, pkg_share):
     posegraph_raw = LaunchConfiguration('posegraph').perform(context).strip()
     start_pose_raw = LaunchConfiguration('start_pose').perform(context).strip()
     start_at_dock_raw = LaunchConfiguration('start_at_dock').perform(context).strip()
+    use_dynamic_filter = LaunchConfiguration('use_dynamic_filter').perform(context).lower() in (
+        '1', 'true', 'yes'
+    )
+    scan_topic = LaunchConfiguration('scan_topic').perform(context).strip()
+    if not scan_topic:
+        scan_topic = '/scan_static' if use_dynamic_filter else '/scan'
 
     overrides = {
         'use_lifecycle_manager': use_lm_bool,
         'use_sim_time': use_sim_time,
+        'scan_topic': scan_topic,
     }
 
     if posegraph_raw:
@@ -146,5 +153,13 @@ def generate_launch_description():
             description='Optional true/false override for map_start_at_dock'),
         DeclareLaunchArgument('autostart', default_value='true'),
         DeclareLaunchArgument('use_lifecycle_manager', default_value='false'),
+        DeclareLaunchArgument(
+            'use_dynamic_filter',
+            default_value='false',
+            description='Ablation toggle: consume /scan_static instead of raw /scan'),
+        DeclareLaunchArgument(
+            'scan_topic',
+            default_value='',
+            description='Optional explicit scan topic override (/scan or /scan_static)'),
         OpaqueFunction(function=_launch_localization, args=[pkg_share]),
     ])

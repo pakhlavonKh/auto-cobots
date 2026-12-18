@@ -17,7 +17,11 @@ for pkg_dir in ('src/experiments/runner', 'src/experiments/metrics',
                 'src/experiments/logging', 'src/common',
                 'src/simulation/human_avatars', 'src/simulation/scripted_events',
                 'src/perception/detection', 'src/perception/tracking',
-                'src/perception/person_type'):
+                'src/perception/person_type', 'src/slam/dynamic_filter',
+                'src/slam/change_detection', 'src/slam/map_confidence',
+                'src/prediction/baseline', 'src/prediction/learned',
+                'src/prediction/uncertainty', 'src/safety_control/risk',
+                'src/safety_control/behavior_profiles'):
     path = os.path.join(REPO_ROOT, pkg_dir)
     if path not in sys.path:
         sys.path.insert(0, path)

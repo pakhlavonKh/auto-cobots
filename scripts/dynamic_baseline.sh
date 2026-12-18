@@ -29,18 +29,22 @@ set -u
 
 SCENARIOS="${SCENARIOS:-static crossing_person fallen_box blocked_aisle shifted_rack dynamic_warehouse}"
 LOCALIZERS="${LOCALIZERS:-slam_toolbox slam_mapping}"
+SLAM_MODE="${SLAM_MODE:-baseline}"
+ENABLE_EKF="${ENABLE_EKF:-false}"
 ROOT="${BASELINE_DIR:-$REPO_ROOT/data/results/dynamic_baseline/$(date +%Y%m%d_%H%M%S)}"
 mkdir -p "$ROOT" || exit 1
 
 echo "[dynamic_baseline] output: $ROOT"
 echo "[dynamic_baseline] scenarios: $SCENARIOS"
 echo "[dynamic_baseline] localizers: $LOCALIZERS"
+echo "[dynamic_baseline] slam_mode: $SLAM_MODE (enable_ekf=$ENABLE_EKF)"
 for localizer in $LOCALIZERS; do
     for scenario in $SCENARIOS; do
         run="$ROOT/${scenario}__${localizer}"
         echo
-        echo "================ $scenario / $localizer ================"
-        SCENARIO="$scenario" NAV_LOCALIZER="$localizer" NAV_GATE_METRICS=0 NAV_OUT_DIR="$run" \
+        echo "================ $scenario / $localizer ($SLAM_MODE) ================"
+        SCENARIO="$scenario" NAV_LOCALIZER="$localizer" SLAM_MODE="$SLAM_MODE" \
+            ENABLE_EKF="$ENABLE_EKF" NAV_GATE_METRICS=0 NAV_OUT_DIR="$run" \
             bash "$REPO_ROOT/scripts/nav_smoke_test.sh" > "$run.log" 2>&1
         echo "[dynamic_baseline] exit=$? -> $run"
         tail -n 6 "$run.log"
