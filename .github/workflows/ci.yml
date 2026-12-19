@@ -31,6 +31,7 @@ jobs:
             python3-opencv \
             python3-fastapi \
             python3-httpx \
+            python3-uvicorn \
             ros-jazzy-rosbridge-suite \
             python3-pip \
             ros-jazzy-xacro
