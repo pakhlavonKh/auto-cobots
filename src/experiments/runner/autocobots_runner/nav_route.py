@@ -123,13 +123,30 @@ class NavRouteRunner(Node):
             f'-> Nav goal {index + 1}/{len(self.cfg.goals)}{label}: '
             f'({goal.x:.2f}, {goal.y:.2f}, yaw={goal.yaw:.2f})'
         )
+        start_sim = self.get_clock().now()
+        start_wall = time.monotonic()
+        for attempt in range(1 + self.cfg.abort_retries):
+            outcome = self._try_goal(index, goal, start_sim, start_wall)
+            if outcome != 'aborted':
+                break
+            if attempt < self.cfg.abort_retries:
+                self.get_logger().warn(
+                    f'Nav goal {index + 1} aborted; re-sending '
+                    f'({attempt + 1}/{self.cfg.abort_retries})')
+        if outcome != 'succeeded':
+            return False
+        self.get_logger().info(f'Reached Nav goal {index + 1}/{len(self.cfg.goals)}{label}')
+        return True
+
+    def _try_goal(self, index: int, goal: NavGoal, start_sim, start_wall) -> str:
+        """Send one goal and wait: 'succeeded', 'aborted' (Nav2 gave up) or 'failed'."""
 
         attempts = 1 + self.cfg.reject_retries
         goal_handle = None
         for attempt in range(1, attempts + 1):
             goal_handle = self._send_goal(index, goal)
             if goal_handle is False:          # acceptance timed out
-                return False
+                return 'failed'
             if goal_handle is not None and goal_handle.accepted:
                 break
             if attempt < attempts:
@@ -143,11 +160,9 @@ class NavRouteRunner(Node):
                     rclpy.spin_once(self, timeout_sec=0.05)
         if goal_handle is None or not goal_handle.accepted:
             self.get_logger().error(f'Nav goal {index + 1} was rejected')
-            return False
+            return 'failed'
 
         result_future = goal_handle.get_result_async()
-        start_sim = self.get_clock().now()
-        start_wall = time.monotonic()
 
         while rclpy.ok() and not result_future.done():
             rclpy.spin_once(self, timeout_sec=0.1)
@@ -161,19 +176,17 @@ class NavRouteRunner(Node):
                 cancel_end = time.monotonic() + 5.0
                 while rclpy.ok() and not cancel_future.done() and time.monotonic() < cancel_end:
                     rclpy.spin_once(self, timeout_sec=0.05)
-                return False
+                return 'failed'
 
         if not result_future.done():
-            return False
+            return 'failed'
         wrapped = result_future.result()
         if wrapped.status != GoalStatus.STATUS_SUCCEEDED:
             self.get_logger().error(
                 f'Nav goal {index + 1} failed with status={wrapped.status}'
             )
-            return False
-
-        self.get_logger().info(f'Reached Nav goal {index + 1}/{len(self.cfg.goals)}{label}')
-        return True
+            return 'aborted' if wrapped.status == GoalStatus.STATUS_ABORTED else 'failed'
+        return 'succeeded'
 
     def run(self) -> bool:
         if self.cfg.start_delay_s > 0.0:
