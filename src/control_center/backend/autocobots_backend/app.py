@@ -17,7 +17,8 @@ import os
 from typing import List, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -60,8 +61,12 @@ class EstopIn(BaseModel):
     pressed: bool
 
 
+DEFAULT_FRONTEND = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..',
+                                                 'frontend', 'dist'))
+
+
 def create_app(store: Store, results_root: str = 'data/results', gateway=None,
-               token: Optional[str] = None) -> FastAPI:
+               token: Optional[str] = None, frontend_dir: Optional[str] = None) -> FastAPI:
     gateway = gateway or NullGateway()
     token = token if token is not None else os.environ.get('AUTOCOBOTS_API_TOKEN', '')
     app = FastAPI(title='AutoCobots Control Center API', version=__version__,
@@ -202,5 +207,14 @@ def create_app(store: Store, results_root: str = 'data/results', gateway=None,
     @app.get('/api/commands', tags=['commands'], dependencies=[Depends(require_token)])
     def command_log(limit: int = Query(100, ge=1, le=1000)):
         return store.commands(limit)
+
+    # ------------------------------------------------------------ operator UI (#54)
+    ui = frontend_dir if frontend_dir is not None else DEFAULT_FRONTEND
+    if ui and os.path.isfile(os.path.join(ui, 'index.html')):
+        app.mount('/', StaticFiles(directory=ui, html=True), name='ui')
+    else:
+        @app.get('/', include_in_schema=False)
+        def no_ui():
+            return RedirectResponse('/docs')
 
     return app

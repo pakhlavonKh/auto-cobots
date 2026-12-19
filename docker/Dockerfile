@@ -24,6 +24,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-fastapi \
         python3-uvicorn \
         python3-httpx \
+        nodejs \
+        npm \
         mesa-utils \
         git \
     && rm -rf /var/lib/apt/lists/*
