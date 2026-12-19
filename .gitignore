@@ -47,8 +47,12 @@ data/results/dynamic_baseline/
 # Model weights and checkpoints
 models/checkpoints/*
 !models/checkpoints/.gitkeep
+!models/checkpoints/prediction/
+models/checkpoints/prediction/*
+!models/checkpoints/prediction/intent_lstm_v1.npz
 models/exported/*
 !models/exported/.gitkeep
+!models/exported/intent_lstm_v1.json
 
 # OS / IDE
 .DS_Store
