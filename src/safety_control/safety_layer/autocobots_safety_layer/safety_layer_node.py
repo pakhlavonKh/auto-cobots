@@ -150,8 +150,11 @@ class SafetyLayerNode(Node):
         if state != self._last_state:
             self._last_state = state
             self.state_pub.publish(String(data=state))
-            log = self.get_logger().warn if d.is_stop and d.state != 'STOP' else self.get_logger().info
-            log(f'safety state: {state}')
+            # rclpy fixes the severity per call site: one call per severity
+            if d.is_stop and d.state != 'STOP':
+                self.get_logger().warning(f'safety state: {state}')
+            else:
+                self.get_logger().info(f'safety state: {state}')
 
 
 def main(args=None):

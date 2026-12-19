@@ -17,7 +17,6 @@ from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetParameter
 from launch_ros.descriptions import ParameterFile
-from launch_ros.parameter_descriptions import ParameterValue
 from nav2_common.launch import RewrittenYaml
 
 
@@ -186,9 +185,12 @@ def generate_launch_description():
                 output='screen',
                 respawn=use_respawn,
                 respawn_delay=2.0,
-                parameters=[LaunchConfiguration('safety_params_file'),
-                            {'use_risk': ParameterValue(LaunchConfiguration('use_risk'),
-                                                        value_type=bool)}],
+                # A launch dict is a "/**" override, which loses against the node-name
+                # entries of the YAML, so the flags are rewritten into the YAML itself.
+                parameters=[ParameterFile(RewrittenYaml(
+                    source_file=LaunchConfiguration('safety_params_file'),
+                    param_rewrites={'use_risk': LaunchConfiguration('use_risk')},
+                    convert_types=True), allow_substs=True)],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings,
             ),
