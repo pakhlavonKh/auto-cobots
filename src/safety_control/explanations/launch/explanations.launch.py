@@ -27,8 +27,8 @@ def generate_launch_description():
             # node-name YAML entries beat a launch dict, so rewrite log_file into the YAML
             parameters=[ParameterFile(RewrittenYaml(
                             source_file=LaunchConfiguration('params_file'),
-                            param_rewrites={'log_file': LaunchConfiguration('log_file')}),
-                            allow_substs=True),
+                            param_rewrites={'log_file': LaunchConfiguration('log_file')},
+                            convert_types=False), allow_substs=True),
                         {'use_sim_time': LaunchConfiguration('use_sim_time')}],
         ),
     ])
