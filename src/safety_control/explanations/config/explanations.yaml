@@ -1,0 +1,19 @@
+# Safety decision explanations (issue #49). Values mirror the safety layer (#47) and the
+# risk node (#45); test_explanations.py checks that they agree.
+safety_explanations:
+  ros__parameters:
+    state_topic: "/safety/state"
+    risk_topic: "/safety/risk"
+    tracks_topic: "/perception/classified_persons"
+    profile_topic: "/safety/active_profile"
+    output_topic: "/safety/explanations"
+    profiles_file: ""                 # "" = autocobots_behavior_profiles/config/behavior_profiles.yaml
+    default_profile: "default"
+    risk_timeout: 0.5                 # s, older risk messages are ignored
+    tracks_timeout: 1.0               # s, older role information is ignored
+    ttc_warn_s: 3.0                   # s, time to collision named as HIGH_TTC_RISK
+    risk_level_speed: [100.0, 100.0, 0.5, 0.25]   # = safety_layer.yaml risk_level_speed
+    risk_stop_level: 4                # = safety_layer.yaml risk_stop_level
+    republish_period: 1.0             # s, repeat an unchanged explanation (0 = only on change)
+    eval_rate: 10.0                   # Hz
+    log_file: ""                      # JSONL audit log, "" = off

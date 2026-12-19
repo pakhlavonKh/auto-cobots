@@ -13,6 +13,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, SetEnvironmentVariable
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetParameter
 from launch_ros.descriptions import ParameterFile
@@ -23,6 +24,7 @@ from nav2_common.launch import RewrittenYaml
 def generate_launch_description():
     pkg_share = get_package_share_directory('autocobots_navigation')
     safety_share = get_package_share_directory('autocobots_safety_layer')
+    explain_share = get_package_share_directory('autocobots_explanations')
 
     namespace = LaunchConfiguration('namespace')
     use_sim_time = LaunchConfiguration('use_sim_time')
@@ -76,6 +78,10 @@ def generate_launch_description():
             'safety_params_file',
             default_value=os.path.join(safety_share, 'config', 'safety_layer.yaml'),
             description='Safety layer parameter file',
+        ),
+        DeclareLaunchArgument(
+            'use_explanations', default_value='true',
+            description='Publish /safety/explanations for every safety decision (#49)',
         ),
         DeclareLaunchArgument(
             'use_risk', default_value='false',
@@ -185,6 +191,16 @@ def generate_launch_description():
                                                         value_type=bool)}],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings,
+            ),
+            Node(
+                package='autocobots_explanations',
+                executable='safety_explanations',
+                name='safety_explanations',
+                output='screen',
+                condition=IfCondition(LaunchConfiguration('use_explanations')),
+                parameters=[os.path.join(explain_share, 'config', 'explanations.yaml'),
+                            {'use_sim_time': use_sim_time}],
+                arguments=['--ros-args', '--log-level', log_level],
             ),
             Node(
                 package='nav2_lifecycle_manager',
