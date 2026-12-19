@@ -138,6 +138,11 @@ def test_every_code_is_listed_and_reachable():
     seen = {explain(s).reason_code for s in states}
     seen |= {explain('LIMITED risk_level_3', _risk(ttc=t, dist=d), r, PROFILE).reason_code
              for t, d, r in [(-1, 1.0, 3), (1.0, 3.0, 1), (-1, 1.0, 1), (-1, 3.0, 1)]}
+    from autocobots_explanations.explainer import parse_nav_state
+    seen |= {explain('STOP nav_yield', nav=parse_nav_state(f'YIELD track=1 role={r}')).reason_code
+             for r in ('child', 'worker')}
+    seen.add(explain('FAULT hold_timeout').reason_code)
+    seen.add(explain('OK', nav=parse_nav_state('SLOW cap=0.2 track=1 role=worker')).reason_code)
     assert seen == set(REASON_CODES)
     for code in REASON_CODES:
         assert re.fullmatch(r'[A-Z_]+', code)

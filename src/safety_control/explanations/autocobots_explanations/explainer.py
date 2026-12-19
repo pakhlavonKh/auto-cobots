@@ -7,6 +7,8 @@ Inputs (latest of each, stale ones are dropped by the caller):
     STATE in OK / LIMITED / STOP / FAULT / ESTOP
   * risk assessment (#45): level, score, dominant track, distance, time to collision
   * role of the dominant track (#33) and the active behavior profile (#46)
+  * human-aware navigation state (#48): "CLEAR" or "SLOW|YIELD cap=.. track=.. role=..
+    clearance=.. reason=.." from /navigation/human_aware_state
 
 Priority follows the safety layer: ESTOP > FAULT > STOP > LIMITED > OK. Within a state the
 most safety-relevant reason wins (e.g. a child in the path is named before a low TTC).
@@ -43,7 +45,51 @@ REASON_CODES = (
     'OBSTACLE_AHEAD',
     'ROTATION_CLEARANCE',
     'SAFETY_STOP',
+    'YIELD_TO_CHILD',
+    'YIELD_TO_PERSON',
+    'HUMAN_NEARBY',
+    'HUMAN_AWARE_TIMEOUT',
 )
+
+
+HUMAN_AWARE_ACTIONS = ('CLEAR', 'SLOW', 'YIELD')
+
+
+@dataclass(frozen=True)
+class NavState:
+    """Parsed /navigation/human_aware_state (issue #48)."""
+    action: str = 'CLEAR'             # CLEAR, SLOW, YIELD
+    cap: float = -1.0
+    track: Optional[int] = None
+    role: str = 'unknown'
+    clearance: float = float('inf')
+    reason: str = ''
+
+
+def parse_nav_state(text: Optional[str]) -> Optional[NavState]:
+    if not text:
+        return None
+    parts = text.split()
+    action = parts[0].upper()
+    if action not in HUMAN_AWARE_ACTIONS:
+        return None
+    kv = dict(p.split('=', 1) for p in parts[1:] if '=' in p)
+    try:
+        track = int(kv['track']) if kv.get('track', 'None') not in ('None', '') else None
+        return NavState(action, float(kv.get('cap', -1.0)), track, kv.get('role', 'unknown'),
+                        float(kv.get('clearance', 'inf')), kv.get('reason', ''))
+    except ValueError:
+        return NavState(action)
+
+
+def _nav_person(nav: NavState) -> str:
+    who = nav.role if nav.role in ('worker', 'visitor', 'child') else 'person of unknown role'
+    s = f'a {who}'
+    if nav.track is not None:
+        s += f' (track {nav.track})'
+    if nav.clearance != float('inf'):
+        s += f' {max(nav.clearance, 0.0):.1f} m from the robot'
+    return s
 
 
 @dataclass(frozen=True)
@@ -143,8 +189,8 @@ def _risk_reason(risk: Optional[RiskInfo], role: Optional[int], profile: Profile
 
 
 def explain(state_text: str, risk: Optional[RiskInfo] = None, dominant_role: Optional[int] = None,
-            profile: ProfileInfo = ProfileInfo(), cfg: ExplainerConfig = ExplainerConfig()
-            ) -> Explanation:
+            profile: ProfileInfo = ProfileInfo(), cfg: ExplainerConfig = ExplainerConfig(),
+            nav: Optional[NavState] = None) -> Explanation:
     state, reasons = parse_state(state_text)
     score = float(risk.score) if risk is not None else 0.0
     tracks = (int(risk.dominant_track),) if risk is not None and risk.dominant_track is not None \
@@ -160,6 +206,8 @@ def explain(state_text: str, risk: Optional[RiskInfo] = None, dominant_role: Opt
             code, why = 'SENSOR_TIMEOUT_LIDAR', 'no LiDAR scan received'
         elif any(r == 'risk_timeout' for r in reasons):
             code, why = 'RISK_NODE_TIMEOUT', 'the collision-risk estimator stopped publishing'
+        elif any(r == 'hold_timeout' for r in reasons):
+            code, why = 'HUMAN_AWARE_TIMEOUT', 'the human-aware navigation stopped publishing'
         elif any(r.startswith('heartbeat_timeout') for r in reasons):
             topic = next(r for r in reasons if r.startswith('heartbeat_timeout')).split(':', 1)[-1]
             code, why = 'HEARTBEAT_TIMEOUT', f'no message on {topic}'
@@ -180,6 +228,15 @@ def explain(state_text: str, risk: Optional[RiskInfo] = None, dominant_role: Opt
             return Explanation(STOP, 0.0, score, code,
                                f'Stopped: {clause}; risk level {LEVEL_NAMES[min(lvl, 4)]}.',
                                tracks)
+        if 'nav_yield' in reasons:
+            nav_tracks = (nav.track,) if nav is not None and nav.track is not None else ()
+            child = nav is not None and nav.role == 'child'
+            who = _nav_person(nav) if nav is not None else 'a person'
+            why = ('is predicted to come too close' if nav is not None
+                   and nav.reason.startswith('predicted') else 'is inside the safety margin')
+            return Explanation(YIELD, 0.0, score, 'YIELD_TO_CHILD' if child else 'YIELD_TO_PERSON',
+                               f'Yielding: {who} {why} for their role in profile '
+                               f"'{profile.name}'. Waiting until they have passed.", nav_tracks)
         if 'cmd_timeout' in reasons:
             return Explanation(STOP, 0.0, score, 'COMMAND_TIMEOUT',
                                'Stopped: no valid velocity command from navigation (idle, '
@@ -205,6 +262,11 @@ def explain(state_text: str, risk: Optional[RiskInfo] = None, dominant_role: Opt
                                'circle.')
         # only the absolute speed caps were hit: normal operation
 
+    if nav is not None and nav.action == 'SLOW' and nav.cap >= 0.0:
+        return Explanation(SLOW_DOWN, nav.cap, score, 'HUMAN_NEARBY',
+                           f'Slowing to {_fmt_speed(nav.cap)}: {_nav_person(nav)} is within the '
+                           f"reaction distance for their role in profile '{profile.name}'.",
+                           (nav.track,) if nav.track is not None else ())
     return Explanation(CONTINUE, UNCHANGED, score, 'NOMINAL', 'Normal operation.')
 
 
@@ -220,6 +282,21 @@ def load_profiles(path: str) -> Dict[str, ProfileInfo]:
                  for r, c in (body.get('roles') or {}).items()}
         out[str(name)] = ProfileInfo(str(name), roles)
     return out
+
+
+def profile_name_from(text: Optional[str]) -> Optional[str]:
+    """Profile name from /safety/active_profile: JSON {"active_profile": ...} (#46) or a name."""
+    import json
+    text = (text or '').strip()
+    if not text:
+        return None
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return text
+    if isinstance(data, dict):
+        return str(data.get('active_profile') or data.get('name') or '') or None
+    return None
 
 
 def text_line(e: Explanation) -> str:

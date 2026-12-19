@@ -39,6 +39,23 @@ def _repo_root() -> str:
     return os.getcwd()
 
 
+def _yaml_with(path: str, node: str, overrides: dict) -> str:
+    """Copy of a parameter YAML with overrides written into the node's own section.
+
+    A parameter dict in a launch file is a '/**' entry, and ROS 2 applies node-name entries
+    after '/**' ones, so a dict cannot override a value the YAML sets for the node.
+    """
+    import tempfile
+    import yaml
+    with open(path, encoding='utf-8') as fh:
+        data = yaml.safe_load(fh) or {}
+    data.setdefault(node, {}).setdefault('ros__parameters', {}).update(overrides)
+    fd, out = tempfile.mkstemp(prefix=f'{node}_', suffix='.yaml')
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        yaml.safe_dump(data, fh)
+    return out
+
+
 def _share(pkg: str):
     try:
         return get_package_share_directory(pkg)
@@ -55,11 +72,12 @@ def _setup(context):
     sim_time = {'use_sim_time': True}
     actions = []
 
-    scen = _share('autocobots_scenarios')
-    actions.append(IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(scen, 'launch', 'scenario_sim.launch.py')),
-        launch_arguments={'scenario': LaunchConfiguration('scenario'),
-                          'headless': LaunchConfiguration('headless')}.items()))
+    if _flag(context, 'with_sim'):
+        scen = _share('autocobots_scenarios')
+        actions.append(IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(scen, 'launch', 'scenario_sim.launch.py')),
+            launch_arguments={'scenario': LaunchConfiguration('scenario'),
+                              'headless': LaunchConfiguration('headless')}.items()))
 
     perception = []
     det = _share('autocobots_detection')
@@ -83,10 +101,13 @@ def _setup(context):
             perception.append(Node(
                 package='autocobots_person_type', executable='person_role_classifier',
                 name='person_role_classifier', output='screen',
-                parameters=[os.path.join(typ, 'config', 'person_type.yaml'), sim_time,
-                            dict(ROLE_CLASSIFIER_OVERRIDES,
-                                 model_weights_path=os.path.join(
-                                     root, 'models', 'exported', 'person_type_v1.json'))]))
+                parameters=[_yaml_with(os.path.join(typ, 'config', 'person_type.yaml'),
+                                       'person_role_classifier',
+                                       dict(ROLE_CLASSIFIER_OVERRIDES,
+                                            model_weights_path=os.path.join(
+                                                root, 'models', 'exported',
+                                                'person_type_v1.json'))),
+                            sim_time]))
 
     if _flag(context, 'record'):
         out = LaunchConfiguration('output_dir').perform(context).strip() or os.path.join(
@@ -106,6 +127,8 @@ def _setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('scenario', default_value='dynamic_warehouse'),
+        DeclareLaunchArgument('with_sim', default_value='true',
+                              description='false: perception chain only (sim started elsewhere)'),
         DeclareLaunchArgument('headless', default_value='true'),
         DeclareLaunchArgument('with_roles', default_value='true'),
         DeclareLaunchArgument('record', default_value='false'),

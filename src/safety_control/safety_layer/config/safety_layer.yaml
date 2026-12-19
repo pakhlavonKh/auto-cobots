@@ -40,6 +40,12 @@ safety_layer:
     risk_stop_level: 4            # LEVEL_CRITICAL -> protective stop
     risk_level_speed: [100.0, 100.0, 0.5, 0.25]   # m/s cap for NONE, LOW, MEDIUM, HIGH
 
+    # Yield requests of the human-aware navigation (#48, std_msgs/Bool on /navigation/yield).
+    # Off by default; with use_hold true a silent publisher (> hold_timeout) is a FAULT.
+    use_hold: false
+    hold_topic: "/navigation/yield"
+    hold_timeout: 0.5
+
     # Optional extra heartbeats. Lists must be equal length:
     # heartbeat_topics: ["/perception/tracked_persons"]
     # heartbeat_types: ["autocobots_interfaces/msg/TrackedPersonArray"]

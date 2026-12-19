@@ -21,6 +21,10 @@
   <exec_depend>autocobots_navigation</exec_depend>
   <exec_depend>autocobots_metrics</exec_depend>
   <exec_depend>autocobots_detection</exec_depend>
+  <exec_depend>autocobots_human_aware</exec_depend>
+  <exec_depend>autocobots_prediction_baseline</exec_depend>
+  <exec_depend>autocobots_risk</exec_depend>
+  <exec_depend>autocobots_behavior_profiles</exec_depend>
   <!-- perception_demo also uses autocobots_tracking and autocobots_person_type when built (optional) -->
   <exec_depend>rviz2</exec_depend>
 

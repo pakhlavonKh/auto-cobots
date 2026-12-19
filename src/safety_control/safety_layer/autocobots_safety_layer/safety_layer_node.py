@@ -5,6 +5,7 @@
 Subscribes:  cmd_vel_in (geometry_msgs/Twist), /scan (sensor_msgs/LaserScan),
              /safety/estop (std_msgs/Bool), optional heartbeat topics,
              optional /safety/risk (autocobots_interfaces/RiskAssessment, issue #45)
+             optional /navigation/yield (std_msgs/Bool, human-aware navigation, issue #48)
 Publishes:   /cmd_vel (geometry_msgs/Twist) at a fixed rate, zero whenever not safe
              /safety/state (std_msgs/String, transient local) on every state change
 Services:    /safety/reset (std_srvs/Trigger) clears the operator e-stop latch
@@ -28,7 +29,7 @@ from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 
 from .envelope import EnvelopeConfig, Footprint, scan_to_points
-from .supervisor import RiskLimits, SafetySupervisor, WatchdogConfig
+from .supervisor import HoldInput, RiskLimits, SafetySupervisor, WatchdogConfig
 
 
 class SafetyLayerNode(Node):
@@ -66,6 +67,7 @@ class SafetyLayerNode(Node):
                 stop_level=p['risk_stop_level'],
                 level_speed=tuple(p['risk_level_speed']),
             ),
+            HoldInput(enabled=p['use_hold'], timeout=p['hold_timeout']),
         )
         self.laser = (p['laser_x'], p['laser_y'], p['laser_yaw'])
 
@@ -86,6 +88,9 @@ class SafetyLayerNode(Node):
             from autocobots_interfaces.msg import RiskAssessment
             self.create_subscription(RiskAssessment, p['risk_topic'],
                                      lambda m: self.sup.on_risk(m.level, self._now()), 10)
+        if p['use_hold']:
+            self.create_subscription(Bool, p['hold_topic'],
+                                     lambda m: self.sup.on_hold(m.data, self._now()), 10)
         self.create_service(Trigger, '/safety/reset', self._on_reset)
 
         self._last_state = None
@@ -93,7 +98,8 @@ class SafetyLayerNode(Node):
         self.get_logger().info(
             f"safety layer: {p['cmd_vel_in_topic']} -> {p['cmd_vel_out_topic']} at "
             f"{p['publish_rate']:.0f} Hz, heartbeats={list(heartbeats) or 'none'}, "
-            f"risk={p['risk_topic'] if p['use_risk'] else 'off'}")
+            f"risk={p['risk_topic'] if p['use_risk'] else 'off'}, "
+            f"hold={p['hold_topic'] if p['use_hold'] else 'off'}")
 
     def _declare_all(self) -> dict:
         defaults = {
@@ -110,6 +116,7 @@ class SafetyLayerNode(Node):
             'scan_timeout': 0.5, 'cmd_timeout': 0.5, 'proximity_release_time': 0.5,
             'use_risk': False, 'risk_topic': '/safety/risk', 'risk_timeout': 0.5,
             'risk_stop_level': 4, 'risk_level_speed': [100.0, 100.0, 0.5, 0.25],
+            'use_hold': False, 'hold_topic': '/navigation/yield', 'hold_timeout': 0.5,
         }
         out = {k: self.declare_parameter(k, v).value for k, v in defaults.items()}
         for name, ptype in (('heartbeat_topics', Parameter.Type.STRING_ARRAY),

@@ -8,7 +8,10 @@ bt_navigator:
     robot_base_frame: base_link
     odom_topic: /odom
     bt_loop_duration: 10
-    default_server_timeout: 20
+    # 20 ms (Nav2 default) is too short when perception, SLAM and Nav2 share a laptop CPU:
+    # "Timed out while waiting for action server to acknowledge goal request for follow_path"
+    # aborted a goal in the human-aware run (#48).
+    default_server_timeout: 200
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: ["navigate_to_pose", "navigate_through_poses"]
@@ -126,7 +129,7 @@ global_costmap:
       width: 40
       height: 40
       transform_tolerance: 0.3
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      plugins: ["static_layer", "obstacle_layer", "social_layer", "inflation_layer"]
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
@@ -144,6 +147,36 @@ global_costmap:
           raytrace_min_range: 0.12
           obstacle_max_range: 6.0
           obstacle_min_range: 0.12
+      # Social layer (issue #48): autocobots_human_aware publishes, in base_link, a disk of
+      # points around every tracked / predicted person (marking) and a 7 m ring (clearing
+      # only). The ring ray-traces the whole layer free each update, so only current
+      # people stay marked. Empty when human-aware navigation is off.
+      social_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: social_mark social_clear
+        social_mark:
+          topic: /social/marking_cloud
+          data_type: "PointCloud2"
+          marking: True
+          clearing: False
+          min_obstacle_height: 0.0
+          max_obstacle_height: 2.0
+          obstacle_max_range: 8.0
+          obstacle_min_range: 0.0
+          observation_persistence: 0.0
+          expected_update_rate: 0.0
+        social_clear:
+          topic: /social/clearing_cloud
+          data_type: "PointCloud2"
+          marking: False
+          clearing: True
+          min_obstacle_height: 0.0
+          max_obstacle_height: 2.0
+          raytrace_max_range: 7.5
+          raytrace_min_range: 0.0
+          observation_persistence: 0.0
+          expected_update_rate: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0

@@ -16,6 +16,7 @@
 #   NAV_LOCALIZER=slam_toolbox|slam_mapping   (default slam_toolbox = localization on a prior pose graph)
 #   NAV_GATE_METRICS=1|0      fail on ATE/RPE thresholds (default 1; the degradation baseline uses 0)
 #   NAV_OUT_DIR=<dir>         output directory (default data/results/nav_smoke/<timestamp>)
+#   NAV_HUMAN_AWARE=1         human-aware navigation (issue #48; perception, risk, yield, social costmap)
 #
 # Outputs: $NAV_OUT_DIR (git-ignored). Exit 0 = all checks passed.
 set -uo pipefail
@@ -60,6 +61,8 @@ fi
 LAUNCH_EXTRA=()
 # ros2 launch rejects empty values ("scenario:="), so only pass it when set.
 [ -n "$SCENARIO" ] && LAUNCH_EXTRA+=("scenario:=$SCENARIO")
+# NAV_HUMAN_AWARE=1: human-aware navigation (issue #48)
+[ "${NAV_HUMAN_AWARE:-0}" = "1" ] && LAUNCH_EXTRA+=("human_aware:=true")
 POSEGRAPH="${POSEGRAPH:-}"
 if [ "$LOCALIZER" = "slam_toolbox" ]; then
     if [ -z "$POSEGRAPH" ]; then

@@ -7,6 +7,12 @@
   ros2 launch autocobots_runner navigation_demo.launch.py scenario:=dynamic_warehouse drive:=true
 
 scenario:=<name|path> adds Milestone 3 avatars and scripted events (autocobots_scenarios).
+human_aware:=true (issue #48) adds the perception chain, constant-velocity prediction, risk,
+behavior profiles and the human-aware speed / yield / social-costmap node, and turns on the
+safety layer's risk and hold inputs:
+
+  ros2 launch autocobots_runner navigation_demo.launch.py scenario:=crossing_person \
+      drive:=true human_aware:=true
 """
 
 import datetime
@@ -34,6 +40,33 @@ def _guess_repo_root() -> str:
             return cur
         cur = os.path.dirname(cur)
     return os.getcwd()
+
+
+def _human_aware_stack(context):
+    """Perception (#30-#33) + prediction (#43) + risk (#45) + profiles (#46) + #48 node."""
+    if LaunchConfiguration('human_aware').perform(context).strip().lower() not in (
+            '1', 'true', 'yes'):
+        return []
+    runner = get_package_share_directory('autocobots_runner')
+
+    def include(pkg, launch, args=None):
+        return IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(get_package_share_directory(pkg),
+                                                       'launch', launch)),
+            launch_arguments=(args or {'use_sim_time': 'true'}).items())
+
+    return [
+        LogInfo(msg='[autocobots_runner] human-aware navigation on (issue #48)'),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(runner, 'launch',
+                                                       'perception_demo.launch.py')),
+            launch_arguments={'with_sim': 'false', 'record': 'false',
+                              'perception_delay': '0.0'}.items()),
+        include('autocobots_prediction_baseline', 'cv_predictor.launch.py'),
+        include('autocobots_risk', 'risk_estimator.launch.py'),
+        include('autocobots_behavior_profiles', 'behavior_profiles.launch.py'),
+        include('autocobots_human_aware', 'human_aware.launch.py'),
+    ]
 
 
 def _resolve_slam_and_metrics(context, slam_share):
@@ -151,7 +184,10 @@ def generate_launch_description():
     navigation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(nav_share, 'launch', 'navigation.launch.py')),
         launch_arguments={'use_sim_time': 'true',
-                          'global_costmap_rolling': rolling_global_costmap}.items(),
+                          'global_costmap_rolling': rolling_global_costmap,
+                          # human-aware navigation (#48): risk caps/stops and yield holds
+                          'use_risk': LaunchConfiguration('human_aware'),
+                          'use_hold': LaunchConfiguration('human_aware')}.items(),
     )
 
     rviz_node = Node(
@@ -200,9 +236,15 @@ def generate_launch_description():
                               description='SLAM pipeline mode: baseline or dynamic'),
         DeclareLaunchArgument('enable_ekf', default_value='false',
                               description='Enable /imu + /odom EKF fusion via robot_localization'),
+        DeclareLaunchArgument('human_aware', default_value='false',
+                              description='Human-aware navigation (#48): perception, risk, '
+                                          'role-aware speed, yielding, social costmap'),
         sim,
         OpaqueFunction(function=_resolve_slam_and_metrics, args=[slam_share]),
         TimerAction(period=7.0, actions=[navigation]),
+        # perception starts with navigation, before the route; the safety layer holds the
+        # robot (FAULT risk/hold timeout) until risk and human-aware nodes publish
+        TimerAction(period=7.0, actions=[OpaqueFunction(function=_human_aware_stack)]),
         rviz_node,
         TimerAction(period=10.0, actions=[nav_driver]),
     ])
