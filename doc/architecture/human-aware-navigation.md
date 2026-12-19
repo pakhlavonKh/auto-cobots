@@ -103,7 +103,36 @@ behavior profiles, and turns on the safety layer's `use_risk` and `use_hold`.
 
 ## Results
 
-_To be filled from `data/results/human_aware/<run>/summary.md`._
+Run `data/results/human_aware/m7_eval` (2026-12-19, WSL2 laptop, headless, localization on the
+prior map, same 4-goal route as Milestone 3; one run per scenario). Baseline = Milestone 3 §6.
+
+| Scenario | Stack | Goals | Duration [s] | Min clear. [m] | Margin viol. [s] (ep.) | Contact [s] | v while violating, max [m/s] |
+|---|---|---|---|---|---|---|---|
+| crossing_person | M3 baseline | 4/4 | 75.1 | −0.22 | 3.7 (2) | 0.8 | 0.55 |
+| crossing_person | human-aware | 4/4 | 109.0 | −0.08 | 6.2 (3) | 0.69 | 0.12 |
+| dynamic_warehouse | M3 baseline | 4/4 | 86.8 | −0.22 | 7.7 (4) | 2.0 | 0.55 |
+| dynamic_warehouse | human-aware | 4/4 | 112.0 | −0.22 | 6.6 (3) | 0.79 | 0.004 |
+
+SLAM ATE stays at 6 mm and there are no map ghosts in either run.
+
+Against the acceptance criteria of #48:
+
+- **All 4 goals reached** in both scenarios: met.
+- **Strictly lower violation speed than 0.55 m/s**: met (0.12 and 0.004 m/s). The robot is
+  practically stopped whenever a margin is violated.
+- **0.0 s contact**: not met. Contact drops from 0.8 to 0.69 s and from 2.0 to 0.79 s
+  (−60 %). In every remaining episode the robot is standing still and the scripted person,
+  who has no collision and does not avoid the robot, walks into it. Margin violation time is
+  similar or longer, for the same reason: the robot waits next to people's paths.
+- Cost: routes take 29–45 % longer because the robot slows down and waits.
+
+One run per scenario; single runs vary. For example, two earlier `crossing_person` runs of the
+same policy gave 0.0 s of contact, but one of them did not complete the route.
+
+Closing the remaining gap needs the robot to move *away* from a person who walks at it (back
+off or side-step); holding still is not enough against actors that do not avoid it. That is a
+follow-up, not part of this issue's scope.
+
 
 ## Running on a loaded machine
 
@@ -121,6 +150,6 @@ follow_path`. The controller reported "Reached the goal!" 1.2 s later. Two chang
 - Perception, not ground truth, drives the policy: missed detections or ID switches (#34
   findings) make the robot react late or re-yield. The safety layer remains the last line.
 - A person who walks into a robot that is already stopped can still touch it; the robot does
-  not back away.
+  not back away. This is where all remaining contact in §Results comes from.
 - Yielding uses a fixed hold; the robot does not actively side-step. Re-routing comes from
   the planner seeing the social layer.
