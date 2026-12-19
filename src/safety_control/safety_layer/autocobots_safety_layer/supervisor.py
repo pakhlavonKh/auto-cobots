@@ -7,7 +7,8 @@ Decision priority (highest first):
   ESTOP  operator e-stop latched; only reset() with the button released clears it
   FAULT  a watched input (scan, heartbeats, risk when enabled) is missing or stale
   STOP   protective stop: something inside footprint + estop_margin, no fresh command,
-         or the risk node (#45) reports a level at or above RiskLimits.stop_level
+         the risk node (#45) reports a level at or above RiskLimits.stop_level, or the
+         human-aware navigation (#48) asks the robot to yield (HoldInput)
   LIMITED  command reduced by the speed / separation envelope or by the risk speed cap
   OK     command passed through unchanged
 Every state except OK and LIMITED outputs exactly zero velocity.
@@ -72,6 +73,21 @@ class RiskLimits:
 
 
 @dataclass(frozen=True)
+class HoldInput:
+    """Yield request from the human-aware navigation (issue #48, std_msgs/Bool).
+
+    True holds the robot (STOP 'nav_yield'). Like the risk input it can only stop the robot,
+    never make it faster, and when enabled a silent publisher is a FAULT ('hold_timeout').
+    """
+    enabled: bool = False
+    timeout: float = 0.5
+
+    def __post_init__(self):
+        if not self.timeout > 0.0:
+            raise ValueError('hold timeout must be > 0')
+
+
+@dataclass(frozen=True)
 class Decision:
     linear: float
     angular: float
@@ -86,10 +102,14 @@ class Decision:
 class SafetySupervisor:
     def __init__(self, envelope: EnvelopeConfig = EnvelopeConfig(),
                  watchdog: WatchdogConfig = WatchdogConfig(),
-                 risk: RiskLimits = RiskLimits()):
+                 risk: RiskLimits = RiskLimits(),
+                 hold: HoldInput = HoldInput()):
         self.env = envelope
         self.wd = watchdog
         self.risk = risk
+        self.hold = hold
+        self._held = False
+        self._hold_t: Optional[float] = None
         self._risk_level: Optional[int] = None
         self._risk_t: Optional[float] = None
         self._clearance: Optional[Clearance] = None
@@ -126,6 +146,11 @@ class SafetySupervisor:
         self._risk_level = level if 0 <= level <= 4 else 4
         self._risk_t = t
 
+    def on_hold(self, held: bool, t: float) -> None:
+        """Yield request of the human-aware navigation (#48)."""
+        self._held = bool(held)
+        self._hold_t = t
+
     def on_estop(self, pressed: bool, t: float) -> None:
         self._estop_pressed = bool(pressed)
         if pressed:
@@ -154,6 +179,8 @@ class SafetySupervisor:
                 faults.append(f'heartbeat_timeout:{topic}')
         if self.risk.enabled and (self._risk_t is None or t - self._risk_t > self.risk.timeout):
             faults.append('risk_timeout')
+        if self.hold.enabled and (self._hold_t is None or t - self._hold_t > self.hold.timeout):
+            faults.append('hold_timeout')
         return faults
 
     def step(self, t: float) -> Decision:
@@ -169,6 +196,8 @@ class SafetySupervisor:
 
         if self.risk.enabled and self._risk_level >= self.risk.stop_level:
             return Decision(0.0, 0.0, STOP, (f'risk_level_{self._risk_level}',))
+        if self.hold.enabled and self._held:
+            return Decision(0.0, 0.0, STOP, ('nav_yield',))
 
         v, w = self._cmd
         v_out, w_out, reasons = limit_velocity(v, w, self._clearance, self.env)

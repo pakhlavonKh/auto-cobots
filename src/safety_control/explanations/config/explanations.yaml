@@ -7,6 +7,8 @@ safety_explanations:
     tracks_topic: "/perception/classified_persons"
     profile_topic: "/safety/active_profile"
     output_topic: "/safety/explanations"
+    nav_state_topic: "/navigation/human_aware_state"   # human-aware navigation (#48)
+    nav_state_timeout: 0.5            # s, older navigation state is ignored
     profiles_file: ""                 # "" = autocobots_behavior_profiles/config/behavior_profiles.yaml
     default_profile: "default"
     risk_timeout: 0.5                 # s, older risk messages are ignored

@@ -62,6 +62,7 @@ Thumbs.db
 *.swp
 *.swo
 data/results/perception_eval/*/*/
+data/results/human_aware/*/*/
 
 # Control Center backend database (#53)
 data/control_center/
