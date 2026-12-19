@@ -7,6 +7,8 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.descriptions import ParameterFile
+from nav2_common.launch import RewrittenYaml
 
 
 def generate_launch_description():
@@ -22,8 +24,11 @@ def generate_launch_description():
             executable='safety_explanations',
             name='safety_explanations',
             output='screen',
-            parameters=[LaunchConfiguration('params_file'),
-                        {'use_sim_time': LaunchConfiguration('use_sim_time'),
-                         'log_file': LaunchConfiguration('log_file')}],
+            # node-name YAML entries beat a launch dict, so rewrite log_file into the YAML
+            parameters=[ParameterFile(RewrittenYaml(
+                            source_file=LaunchConfiguration('params_file'),
+                            param_rewrites={'log_file': LaunchConfiguration('log_file')},
+                            convert_types=False), allow_substs=True),
+                        {'use_sim_time': LaunchConfiguration('use_sim_time')}],
         ),
     ])
