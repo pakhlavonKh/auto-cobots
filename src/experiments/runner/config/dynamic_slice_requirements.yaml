@@ -9,7 +9,9 @@ topics:
   /map:                     {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
   /global_costmap/costmap:  {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
   /local_costmap/costmap:   {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
-  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /cmd_vel_monitored:       {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # collision_monitor -> safety_layer
+  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # safety_layer output (#47)
+  /safety/state:            {type: std_msgs/msg/String,         min_rate_hz: 0.0}
   /robot_description:       {type: std_msgs/msg/String,         min_rate_hz: 0.0}
   /imu:                     {type: sensor_msgs/msg/Imu,         min_rate_hz: 20.0}
   /camera/color/image_raw:  {type: sensor_msgs/msg/Image,       min_rate_hz: 2.0}

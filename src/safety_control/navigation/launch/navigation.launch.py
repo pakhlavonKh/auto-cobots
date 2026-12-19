@@ -1,5 +1,8 @@
 """Launch the Nav2 navigation stack for the AutoCobots AMR.
 
+The last stage on the velocity path is the deterministic safety layer (issue #47):
+controller -> velocity_smoother -> collision_monitor -> safety_layer -> /cmd_vel.
+
 global_costmap_rolling:=true makes the global costmap a robot-centred rolling
 window (size from nav2_params.yaml) instead of the size of the received map.
 Required while mapping online, where the map does not yet cover the goals.
@@ -18,6 +21,7 @@ from nav2_common.launch import RewrittenYaml
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('autocobots_navigation')
+    safety_share = get_package_share_directory('autocobots_safety_layer')
 
     namespace = LaunchConfiguration('namespace')
     use_sim_time = LaunchConfiguration('use_sim_time')
@@ -66,6 +70,15 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'global_costmap_rolling', default_value='false',
             description='Robot-centred rolling global costmap (use while mapping online)',
+        ),
+        DeclareLaunchArgument(
+            'safety_params_file',
+            default_value=os.path.join(safety_share, 'config', 'safety_layer.yaml'),
+            description='Safety layer parameter file',
+        ),
+        DeclareLaunchArgument(
+            'use_risk', default_value='false',
+            description='Safety layer caps/stops on /safety/risk (needs the risk node, #45)',
         ),
         DeclareLaunchArgument('use_respawn', default_value='false'),
         DeclareLaunchArgument('log_level', default_value='info'),
@@ -155,6 +168,23 @@ def generate_launch_description():
                 respawn=use_respawn,
                 respawn_delay=2.0,
                 parameters=[configured_params],
+                arguments=['--ros-args', '--log-level', log_level],
+                remappings=remappings,
+            ),
+            # Not a lifecycle node: it must publish (zero) velocity from the first moment.
+            Node(
+                package='autocobots_safety_layer',
+                executable='safety_layer',
+                name='safety_layer',
+                output='screen',
+                respawn=use_respawn,
+                respawn_delay=2.0,
+                # A launch dict is a "/**" override, which loses against the node-name
+                # entries of the YAML, so the flags are rewritten into the YAML itself.
+                parameters=[ParameterFile(RewrittenYaml(
+                    source_file=LaunchConfiguration('safety_params_file'),
+                    param_rewrites={'use_risk': LaunchConfiguration('use_risk')},
+                    convert_types=True), allow_substs=True)],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings,
             ),

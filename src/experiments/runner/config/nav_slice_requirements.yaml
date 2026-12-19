@@ -11,7 +11,9 @@ topics:
   /local_costmap/costmap:   {type: nav_msgs/msg/OccupancyGrid,  min_rate_hz: 0.0}
   /cmd_vel_nav:             {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
   /cmd_vel_smoothed:        {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
-  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}
+  /cmd_vel_monitored:       {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # collision_monitor -> safety_layer
+  /cmd_vel:                 {type: geometry_msgs/msg/Twist,     min_rate_hz: 0.0}   # safety_layer output (#47)
+  /safety/state:            {type: std_msgs/msg/String,         min_rate_hz: 0.0}
   /robot_description:       {type: std_msgs/msg/String,         min_rate_hz: 0.0}
   # Milestone 3 sensors
   /imu:                     {type: sensor_msgs/msg/Imu,         min_rate_hz: 20.0}

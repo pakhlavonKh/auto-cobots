@@ -1,0 +1,46 @@
+# Deterministic safety layer (issue #47). Values are checked against robot.yaml and
+# nav2_params.yaml by tests/safety_control/safety_layer/test_safety_config.py.
+safety_layer:
+  ros__parameters:
+    cmd_vel_in_topic: "cmd_vel_monitored"   # output of nav2 collision_monitor
+    cmd_vel_out_topic: "/cmd_vel"           # Gazebo DiffDrive input
+    scan_topic: "/scan"
+    publish_rate: 20.0                      # Hz, output is timer-driven
+
+    # Footprint = Nav2 collision_monitor PolygonStop (base_link frame, m)
+    footprint_front_x: 0.29
+    footprint_rear_x: -0.27
+    footprint_half_width: 0.27
+    # LiDAR mount in base_link (robot.yaml: lidar.x / lidar.y)
+    laser_x: 0.15
+    laser_y: 0.0
+    laser_yaw: 0.0
+
+    # Envelope
+    max_linear_speed: 0.8         # m/s  (velocity_smoother max, robot max 1.0)
+    max_angular_speed: 1.8        # rad/s
+    braking_decel: 0.9            # m/s^2 (DiffDrive limit 1.0; keep below it)
+    reaction_time: 0.25           # s: scan period 0.1 + control period 0.05 + slack
+    stop_margin: 0.10             # m left after stopping
+    corridor_margin: 0.05         # m added to half width for the travel corridor
+    estop_margin: 0.05            # m around footprint -> protective stop
+    rotation_slow_angular: 0.6    # rad/s while an obstacle is in the turning circle
+
+    # Watchdog
+    scan_timeout: 0.5             # s
+    cmd_timeout: 0.5              # s
+    proximity_release_time: 0.5   # s clear before motion resumes
+
+    # Collision risk from autocobots_risk (#45, /safety/risk, RiskAssessment.level 0..4).
+    # Off by default: plain navigation runs without perception. With use_risk true a
+    # missing or stale risk message (> risk_timeout) is a FAULT and the robot stops.
+    use_risk: false
+    risk_topic: "/safety/risk"
+    risk_timeout: 0.5             # s (risk node publishes at 10 Hz)
+    risk_stop_level: 4            # LEVEL_CRITICAL -> protective stop
+    risk_level_speed: [100.0, 100.0, 0.5, 0.25]   # m/s cap for NONE, LOW, MEDIUM, HIGH
+
+    # Optional extra heartbeats. Lists must be equal length:
+    # heartbeat_topics: ["/perception/tracked_persons"]
+    # heartbeat_types: ["autocobots_interfaces/msg/TrackedPersonArray"]
+    # heartbeat_timeouts: [0.5]
