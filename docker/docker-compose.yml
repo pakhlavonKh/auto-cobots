@@ -34,6 +34,11 @@ services:
       - colcon:/colcon
       - ${X11_SOCKET:-/run/desktop/mnt/host/wslg/.X11-unix}:/tmp/.X11-unix
       - ${WSLG_DIR:-/run/desktop/mnt/host/wslg}:/mnt/wslg
+    # Control Center (#52/#53). Published on the host's loopback only. Inside the container
+    # start the services with address 0.0.0.0, e.g. scripts/control_center.sh --docker.
+    ports:
+      - "127.0.0.1:9090:9090"   # rosbridge WebSocket
+      - "127.0.0.1:8000:8000"   # backend REST API
     shm_size: 1gb
 
 volumes:
