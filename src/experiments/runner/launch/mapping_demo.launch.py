@@ -34,8 +34,13 @@ def generate_launch_description():
     )
 
     slam = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'slam.launch.py')),
-        launch_arguments={'use_sim_time': 'true'}.items(),
+        PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'dynamic_slam.launch.py')),
+        launch_arguments={
+            'use_sim_time': 'true',
+            'slam_mode': LaunchConfiguration('slam_mode'),
+            'localizer': 'slam_mapping',
+            'enable_ekf': LaunchConfiguration('enable_ekf'),
+        }.items(),
     )
 
     rviz_node = Node(
@@ -66,6 +71,10 @@ def generate_launch_description():
         DeclareLaunchArgument('world', default_value='warehouse.sdf'),
         DeclareLaunchArgument('scenario', default_value='',
                               description='Dynamic scenario name or YAML path ("" = static)'),
+        DeclareLaunchArgument('slam_mode', default_value='baseline',
+                              description='SLAM pipeline mode: baseline or dynamic'),
+        DeclareLaunchArgument('enable_ekf', default_value='false',
+                              description='Enable /imu + /odom EKF fusion via robot_localization'),
         DeclareLaunchArgument('route_file',
                               default_value=os.path.join(runner_share, 'config',
                                                          'mapping_route.yaml')),

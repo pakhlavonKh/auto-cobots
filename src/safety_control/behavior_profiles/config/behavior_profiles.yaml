@@ -1,0 +1,66 @@
+# Package-local copy of facility behavior profiles (mirrors config/behavior_profiles.yaml).
+default_profile: default
+
+profiles:
+  default:
+    description: Standard warehouse operation with role-calibrated safety margins.
+    default_max_speed_mps: 0.55
+    roles:
+      worker:
+        safety_margin_m: 0.50
+        max_speed_mps: 0.55
+        reaction_distance_m: 1.50
+      visitor:
+        safety_margin_m: 0.70
+        max_speed_mps: 0.40
+        reaction_distance_m: 2.00
+      child:
+        safety_margin_m: 1.00
+        max_speed_mps: 0.28
+        reaction_distance_m: 2.50
+      unknown:
+        safety_margin_m: 1.00
+        max_speed_mps: 0.30
+        reaction_distance_m: 2.50
+
+  cautious:
+    description: Reduced speeds and wider margins for congested aisles.
+    default_max_speed_mps: 0.40
+    roles:
+      worker:
+        safety_margin_m: 0.75
+        max_speed_mps: 0.38
+        reaction_distance_m: 2.00
+      visitor:
+        safety_margin_m: 1.00
+        max_speed_mps: 0.28
+        reaction_distance_m: 2.50
+      child:
+        safety_margin_m: 1.30
+        max_speed_mps: 0.20
+        reaction_distance_m: 3.00
+      unknown:
+        safety_margin_m: 1.30
+        max_speed_mps: 0.22
+        reaction_distance_m: 3.00
+
+  child_zone:
+    description: Strictest speed caps and maximum standoff margins near public/child zones.
+    default_max_speed_mps: 0.30
+    roles:
+      worker:
+        safety_margin_m: 0.90
+        max_speed_mps: 0.30
+        reaction_distance_m: 2.40
+      visitor:
+        safety_margin_m: 1.15
+        max_speed_mps: 0.24
+        reaction_distance_m: 2.80
+      child:
+        safety_margin_m: 1.50
+        max_speed_mps: 0.18
+        reaction_distance_m: 3.50
+      unknown:
+        safety_margin_m: 1.50
+        max_speed_mps: 0.18
+        reaction_distance_m: 3.50

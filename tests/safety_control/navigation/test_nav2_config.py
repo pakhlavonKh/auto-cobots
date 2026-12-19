@@ -51,7 +51,7 @@ def test_frames_and_topics_consistent(repo_root):
     assert cm_p['base_frame_id'] == 'base_link'
     assert cm_p['odom_frame_id'] == 'odom'
     assert cm_p['cmd_vel_in_topic'] == 'cmd_vel_smoothed'
-    assert cm_p['cmd_vel_out_topic'] == 'cmd_vel'
+    assert cm_p['cmd_vel_out_topic'] == 'cmd_vel_monitored'  # safety layer is last (#47)
     assert cm_p['scan']['topic'] == '/scan'
 
 

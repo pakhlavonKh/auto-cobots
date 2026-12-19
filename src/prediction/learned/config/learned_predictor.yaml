@@ -1,0 +1,8 @@
+learned_predictor:
+  ros__parameters:
+    input_topic: /perception/tracked_persons
+    output_topic: /prediction/trajectories
+    map_topic: /map
+    model_path: models/exported/intent_lstm_v1.json
+    min_existence_confidence: 0.15
+    track_timeout_s: 2.0

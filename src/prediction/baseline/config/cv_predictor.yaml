@@ -1,0 +1,13 @@
+cv_predictor:
+  ros__parameters:
+    input_topic: /perception/tracked_persons
+    output_topic: /prediction/trajectories
+    model_name: constant_velocity
+
+    horizon_s: 4.0
+    step_s: 0.25
+    accel_noise_std_mps2: 0.5
+    default_pos_var_m2: 0.05
+    default_vel_var_mps2: 0.25
+    min_existence_confidence: 0.10
+    min_publish_rate_hz: 10.0

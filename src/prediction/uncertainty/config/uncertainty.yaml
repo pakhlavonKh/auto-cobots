@@ -1,0 +1,9 @@
+uncertainty_calibrator:
+  ros__parameters:
+    input_topic: /prediction/raw_trajectories
+    output_topic: /prediction/trajectories
+    calibration_file: ''
+    target_coverage: 0.95
+    ood_speed_mps: 2.2
+    ood_gain: 0.50
+    enforce_monotonic_horizon: true

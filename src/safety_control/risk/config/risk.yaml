@@ -1,0 +1,18 @@
+risk_estimator:
+  ros__parameters:
+    tracks_topic: /perception/tracked_persons
+    predictions_topic: /prediction/trajectories
+    odom_topic: /odom
+    output_topic: /safety/risk
+    publish_rate_hz: 10.0
+
+    robot_radius_m: 0.26
+    person_radius_m: 0.25
+    robot_pos_var_m2: 0.02
+    distance_scale_m: 1.6
+    closing_speed_scale_mps: 0.8
+    ttc_horizon_s: 6.0
+    ttc_scale_s: 2.0
+    uncertainty_scale_m: 0.6
+    collision_clearance_m: 0.15
+    max_range_m: 12.0

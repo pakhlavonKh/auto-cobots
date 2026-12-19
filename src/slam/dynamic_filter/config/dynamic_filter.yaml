@@ -1,0 +1,24 @@
+dynamic_filter:
+  ros__parameters:
+    input_scan_topic: /scan
+    output_scan_topic: /scan_static
+    tracks_topic: /perception/tracked_persons
+    map_topic: /map
+    map_frame: map
+
+    person_radius_m: 0.30
+    safety_margin_m: 0.25
+    velocity_margin_s: 0.15
+    max_speed_mps: 3.5
+    max_track_age_s: 1.0
+    min_existence_confidence: 0.20
+    range_tolerance_m: 0.05
+    mask_with_nan: true
+
+    enable_motion_consistency: true
+    motion_occ_radius_m: 0.25
+    motion_static_radius_m: 0.15
+    motion_min_range_m: 0.20
+    motion_ref_dt_s: 0.20
+    occ_threshold: 50
+    tf_timeout_s: 0.05

@@ -1,0 +1,36 @@
+model_id: intent_lstm_v1
+version: 1.0.0
+task: multimodal_pedestrian_trajectory_prediction
+issue: AC-42
+privacy_compliance: ADR-002
+inputs:
+- track_history (8 x 4 ego-centric dx, dy, vx, vy)
+- role_label (unknown, worker, visitor, child)
+- local_map_clearances (front, left, right, back)
+outputs:
+  num_modes: 3
+  horizon_steps: 16
+  step_s: 0.25
+  mode_probabilities_sum: 1.0
+validation_metrics:
+  overall:
+    samples: 210.0
+    cv_ade_m: 0.8612
+    cv_fde_m: 2.0559
+    lstm_ade_m: 0.3591
+    lstm_fde_m: 0.8469
+    lstm_min_ade_m: 0.1883
+    lstm_min_fde_m: 0.3045
+    mean_latency_ms: 0.1496
+  turning_junctions:
+    samples: 120.0
+    cv_ade_m: 1.1179
+    cv_fde_m: 2.8378
+    lstm_ade_m: 0.4996
+    lstm_fde_m: 1.2773
+    lstm_min_ade_m: 0.2067
+    lstm_min_fde_m: 0.3394
+    mean_latency_ms: 0.1446
+artifacts:
+  checkpoint: models/checkpoints/prediction/intent_lstm_v1.npz
+  exported: models/exported/intent_lstm_v1.json

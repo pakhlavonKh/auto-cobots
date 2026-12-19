@@ -41,6 +41,15 @@ def _resolve_slam_and_metrics(context, slam_share):
     posegraph = LaunchConfiguration('posegraph').perform(context).strip()
     record_metrics = LaunchConfiguration('record_metrics').perform(context).lower() in ('1', 'true', 'yes')
     metrics_dir = LaunchConfiguration('metrics_dir').perform(context).strip()
+    use_dynamic_filter = LaunchConfiguration('use_dynamic_filter').perform(context).lower() in (
+        '1', 'true', 'yes'
+    )
+    slam_mode = LaunchConfiguration('slam_mode').perform(context).strip().lower()
+    if slam_mode not in ('baseline', 'dynamic'):
+        raise ValueError(f'Unsupported slam_mode={slam_mode!r}; expected baseline or dynamic')
+    if use_dynamic_filter and slam_mode == 'baseline':
+        slam_mode = 'dynamic'
+    enable_ekf = LaunchConfiguration('enable_ekf').perform(context).strip()
 
     actions = []
     if localizer == 'slam_toolbox':
@@ -56,27 +65,49 @@ def _resolve_slam_and_metrics(context, slam_share):
                 'Run `bash scripts/smoke_test.sh` or `bash scripts/save_map.sh` first, '
                 'pass `posegraph:=/path/to/posegraph`, or launch with `localizer:=slam_mapping`.'
             )
+    elif localizer != 'slam_mapping':
+        raise ValueError(
+            f'Unsupported localizer={localizer!r}; expected slam_toolbox or slam_mapping'
+        )
+
+    if slam_mode == 'dynamic':
+        slam_action = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(slam_share, 'launch', 'dynamic_slam.launch.py')),
+            launch_arguments={
+                'use_sim_time': 'true',
+                'slam_mode': 'dynamic',
+                'localizer': localizer,
+                'posegraph': posegraph,
+                'enable_ekf': enable_ekf,
+            }.items(),
+        )
+        actions.append(LogInfo(
+            msg=f'[autocobots_runner] Using Dynamic SLAM pipeline (localizer={localizer}, enable_ekf={enable_ekf})'
+        ))
+        actions.append(TimerAction(period=4.0, actions=[slam_action]))
+    elif localizer == 'slam_toolbox':
         slam_action = IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(slam_share, 'launch', 'localization.launch.py')),
             launch_arguments={
                 'use_sim_time': 'true',
                 'posegraph': posegraph,
+                'use_dynamic_filter': 'false',
             }.items(),
         )
         actions.append(LogInfo(msg=f'[autocobots_runner] Using SLAM localization posegraph={posegraph}'))
         actions.append(TimerAction(period=4.0, actions=[slam_action]))
-    elif localizer == 'slam_mapping':
+    else:
         slam_action = IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'slam.launch.py')),
-            launch_arguments={'use_sim_time': 'true'}.items(),
+            launch_arguments={
+                'use_sim_time': 'true',
+                'use_dynamic_filter': 'false',
+            }.items(),
         )
         actions.append(LogInfo(msg='[autocobots_runner] Using online SLAM mapping mode with Nav2'))
         actions.append(TimerAction(period=4.0, actions=[slam_action]))
-    else:
-        raise ValueError(
-            f'Unsupported localizer={localizer!r}; expected slam_toolbox or slam_mapping'
-        )
 
     if record_metrics:
         if not metrics_dir:
@@ -163,6 +194,12 @@ def generate_launch_description():
                               description='Record /ground_truth/odom, /odom, and map->base_link for ATE/RPE'),
         DeclareLaunchArgument('metrics_dir', default_value='',
                               description='Output directory for trajectory_recorder'),
+        DeclareLaunchArgument('use_dynamic_filter', default_value='false',
+                              description='Filter dynamic humans from SLAM scan (/scan_static vs /scan)'),
+        DeclareLaunchArgument('slam_mode', default_value='baseline',
+                              description='SLAM pipeline mode: baseline or dynamic'),
+        DeclareLaunchArgument('enable_ekf', default_value='false',
+                              description='Enable /imu + /odom EKF fusion via robot_localization'),
         sim,
         OpaqueFunction(function=_resolve_slam_and_metrics, args=[slam_share]),
         TimerAction(period=7.0, actions=[navigation]),

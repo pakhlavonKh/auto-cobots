@@ -1,0 +1,31 @@
+map_confidence:
+  ros__parameters:
+    scan_topic: /scan_static
+    input_map_topic: /map
+    confidence_topic: /slam/map_confidence
+    updated_map_topic: /slam/map_updated
+    metrics_topic: /slam/confidence_metrics
+    map_frame: map
+
+    log_odds_hit: 0.85
+    log_odds_miss: -0.70
+    log_odds_min: -4.0
+    log_odds_max: 4.0
+    prior_occ_log_odds: 2.0
+    prior_free_log_odds: -2.0
+
+    stabilize_min_hits: 5
+    stabilize_min_ratio: 0.75
+    destabilize_log_odds: -0.5
+
+    transient_decay_rate_per_s: 0.20
+    persistent_decay_rate_per_s: 0.0
+    decay_target_log_odds: -1.5
+    decay_grace_s: 1.0
+
+    occ_prob_thresh: 0.65
+    free_prob_thresh: 0.25
+    max_ray_range_m: 12.0
+    max_range_margin_m: 0.02
+    tf_timeout_s: 0.05
+    decay_period_s: 1.0

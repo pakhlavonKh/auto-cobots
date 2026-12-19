@@ -19,7 +19,8 @@ import sys
 from typing import List, Optional
 
 import rclpy
-from autocobots_interfaces.msg import ScenarioEvent, TrackedPersonArray
+from autocobots_interfaces.msg import (PredictedTrajectoryArray, ScenarioEvent,
+                                       TrackedPersonArray)
 from nav_msgs.msg import Odometry
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
@@ -29,6 +30,9 @@ from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from autocobots_metrics.evaluate_run import evaluate_run_directory, format_report
+from autocobots_metrics.prediction_metrics import (PredictedPointRecord,
+                                                   PredictionSample,
+                                                   write_predictions_csv)
 from autocobots_metrics.safety_metrics import (HumanSample, ScenarioEventRecord,
                                                write_events_csv, write_humans_csv)
 from autocobots_metrics.trajectory_metrics import (
@@ -69,7 +73,9 @@ class TrajectoryRecorder(Node):
         self.declare_parameter('auto_evaluate', True)
         self.declare_parameter('humans_topic', '/ground_truth/humans')
         self.declare_parameter('events_topic', '/ground_truth/scenario_events')
+        self.declare_parameter('predictions_topic', '/prediction/trajectories')
         self.declare_parameter('humans_sample_rate_hz', 10.0)
+        self.declare_parameter('predictions_sample_rate_hz', 10.0)
 
         self.output_dir = str(self.get_parameter('output_dir').value).strip()
         if not self.output_dir:
@@ -85,10 +91,14 @@ class TrajectoryRecorder(Node):
         self.slam_samples: List[PoseSample] = []
         self.human_samples: List[HumanSample] = []
         self.events: List[ScenarioEventRecord] = []
+        self.prediction_samples: List[PredictionSample] = []
         self._last_slam_stamp: Optional[float] = None
         self._last_humans_stamp = -1.0
+        self._last_preds_stamp = -1.0
         self._humans_period = 1.0 / max(0.1, float(
             self.get_parameter('humans_sample_rate_hz').value))
+        self._preds_period = 1.0 / max(0.1, float(
+            self.get_parameter('predictions_sample_rate_hz').value))
 
         self.tf_buffer = Buffer(cache_time=Duration(seconds=30.0))
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -118,6 +128,12 @@ class TrajectoryRecorder(Node):
             str(self.get_parameter('events_topic').value),
             self._on_event,
             events_qos,
+        )
+        self.create_subscription(
+            PredictedTrajectoryArray,
+            str(self.get_parameter('predictions_topic').value),
+            self._on_predictions,
+            20,
         )
 
         rate = float(self.get_parameter('sample_rate_hz').value)
@@ -179,6 +195,37 @@ class TrajectoryRecorder(Node):
             persistent=bool(msg.persistent),
         ))
 
+    def _on_predictions(self, msg: PredictedTrajectoryArray) -> None:
+        t = _stamp_to_seconds(msg.header.stamp)
+        if t <= 0.0 or t - self._last_preds_stamp < self._preds_period - 1e-6:
+            return
+        self._last_preds_stamp = t
+        mode_counts: dict[int, int] = {}
+        for traj in msg.trajectories:
+            tid = int(traj.track_id)
+            midx = mode_counts.get(tid, 0)
+            mode_counts[tid] = midx + 1
+            pts = tuple(
+                PredictedPointRecord(
+                    time_from_now_s=float(p.time_from_now_s),
+                    x=float(p.position.x),
+                    y=float(p.position.y),
+                    cov_xx=float(p.position_covariance[0]),
+                    cov_xy=float(p.position_covariance[1]),
+                    cov_yx=float(p.position_covariance[2]),
+                    cov_yy=float(p.position_covariance[3]),
+                )
+                for p in traj.points
+            )
+            self.prediction_samples.append(PredictionSample(
+                timestamp_s=t,
+                model_name=str(msg.model_name),
+                track_id=tid,
+                mode_index=midx,
+                probability=float(traj.probability),
+                points=pts,
+            ))
+
     def _write_dynamic(self) -> None:
         if self.human_samples:
             path = os.path.join(self.output_dir, 'humans.csv')
@@ -187,6 +234,10 @@ class TrajectoryRecorder(Node):
         if self.events:
             path = os.path.join(self.output_dir, 'events.csv')
             write_events_csv(path + '.tmp', list(self.events))
+            os.replace(path + '.tmp', path)
+        if self.prediction_samples:
+            path = os.path.join(self.output_dir, 'predictions.csv')
+            write_predictions_csv(path + '.tmp', list(self.prediction_samples))
             os.replace(path + '.tmp', path)
 
     def _sample_slam_tf(self) -> None:
