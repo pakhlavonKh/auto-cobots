@@ -100,3 +100,10 @@ def test_runner_nav_configs_parse_cleanly(repo_root):
         req = parse_requirements(yaml.safe_load(f))
     topic_names = {t.name for t in req.topics}
     assert {'/map', '/global_costmap/costmap', '/local_costmap/costmap', '/cmd_vel'} <= topic_names
+
+
+def test_abort_retries():
+    assert parse_nav_route({'goals': [[1.0, 2.0, 0.0]]}).abort_retries == 0
+    assert parse_nav_route({'goals': [[1.0, 2.0, 0.0]], 'abort_retries': 2}).abort_retries == 2
+    with pytest.raises(ValueError):
+        parse_nav_route({'goals': [[1.0, 2.0, 0.0]], 'abort_retries': -1})

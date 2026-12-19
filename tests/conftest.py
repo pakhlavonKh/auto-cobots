@@ -22,7 +22,8 @@ for pkg_dir in ('src/experiments/runner', 'src/experiments/metrics',
                 'src/prediction/baseline', 'src/prediction/learned',
                 'src/prediction/uncertainty', 'src/safety_control/risk',
                 'src/safety_control/behavior_profiles',
-                'src/safety_control/safety_layer', 'src/safety_control/explanations'):
+                'src/safety_control/safety_layer', 'src/safety_control/explanations',
+                'src/safety_control/human_aware'):
     path = os.path.join(REPO_ROOT, pkg_dir)
     if path not in sys.path:
         sys.path.insert(0, path)

@@ -15,6 +15,7 @@
   <exec_depend>autocobots_behavior_profiles</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 
