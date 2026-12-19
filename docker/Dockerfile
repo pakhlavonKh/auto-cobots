@@ -16,10 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-jazzy-xacro \
         ros-jazzy-robot-state-publisher \
         ros-jazzy-tf2-tools \
+        ros-jazzy-rosbridge-suite \
         python3-pytest \
         python3-yaml \
         python3-pip \
         python3-opencv \
+        python3-fastapi \
+        python3-uvicorn \
+        python3-httpx \
         mesa-utils \
         git \
     && rm -rf /var/lib/apt/lists/*

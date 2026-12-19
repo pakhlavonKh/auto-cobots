@@ -62,3 +62,6 @@ Thumbs.db
 *.swp
 *.swo
 data/results/perception_eval/*/*/
+
+# Control Center backend database (#53)
+data/control_center/

@@ -29,6 +29,9 @@ jobs:
             python3-numpy \
             python3-scipy \
             python3-opencv \
+            python3-fastapi \
+            python3-httpx \
+            ros-jazzy-rosbridge-suite \
             python3-pip \
             ros-jazzy-xacro
           pip3 install --no-cache-dir --break-system-packages "onnxruntime>=1.18,<2"

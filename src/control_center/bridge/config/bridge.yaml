@@ -1,0 +1,21 @@
+# rosbridge allowlists for the Control Center (issue #52).
+# Kept in sync with autocobots_bridge/allowlist.py (test_bridge.py checks this).
+# rosbridge treats an empty glob as "allow everything" - never leave one empty.
+# There is no read-only mode: clients may publish to every allowed topic, so the only
+# command topic listed is /safety/estop. No /cmd_vel: the web cannot bypass the safety layer.
+# address/port are set by bridge.launch.py (default 127.0.0.1:9090, not reachable from the
+# network); expose it only behind the backend / a reverse proxy with authentication.
+rosbridge_websocket:
+  ros__parameters:
+    topics_glob: "[/map, /map_metadata, /tf, /tf_static, /scan, /odom, /perception/tracked_persons, /perception/classified_persons, /prediction/trajectories, /safety/risk, /safety/explanations, /safety/state, /safety/active_profile, /navigation/human_aware_state, /speed_limit, /plan, /safety/estop]"
+    services_glob: "[/safety/set_behavior_profile, /safety/reset]"
+    params_glob: "[/safety_layer:use_risk, /safety_layer:use_hold, /behavior_profiles:*]"
+    max_message_size: 10000000
+    unregister_timeout: 10.0
+    call_services_in_new_thread: true
+    default_call_service_timeout: 5.0
+rosapi:
+  ros__parameters:
+    topics_glob: "[/map, /map_metadata, /tf, /tf_static, /scan, /odom, /perception/tracked_persons, /perception/classified_persons, /prediction/trajectories, /safety/risk, /safety/explanations, /safety/state, /safety/active_profile, /navigation/human_aware_state, /speed_limit, /plan, /safety/estop]"
+    services_glob: "[/safety/set_behavior_profile, /safety/reset]"
+    params_glob: "[/safety_layer:use_risk, /safety_layer:use_hold, /behavior_profiles:*]"

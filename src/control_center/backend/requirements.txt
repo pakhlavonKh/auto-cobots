@@ -1,0 +1,4 @@
+# Ubuntu 24.04: sudo apt install python3-fastapi python3-uvicorn python3-httpx
+fastapi>=0.100
+uvicorn>=0.25
+httpx>=0.24       # tests (fastapi.testclient)
