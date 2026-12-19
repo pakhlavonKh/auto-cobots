@@ -154,3 +154,19 @@ def test_risk_config_matches_risk_node_and_profiles(repo_root, params):
     assert limits.cap(levels['HIGH']) <= slowest
     caps = [limits.cap(lv) for lv in range(5)]
     assert caps == sorted(caps, reverse=True) and caps[-1] == 0.0
+
+
+def test_node_logs_each_severity_from_its_own_call_site(repo_root):
+    """rclpy raises 'Logger severity cannot be changed between calls' when one call site logs
+    at two severities; it killed the safety layer in the first navigation run."""
+    src = _text(repo_root, NODE)
+    assert 'get_logger().warn if' not in src and 'else self.get_logger().info' not in src
+
+
+def test_launch_flags_are_rewritten_into_yaml(repo_root):
+    """A launch-file parameter dict is a '/**' override and loses against the YAML's
+    'safety_layer:' entries, so flags such as use_risk must go through RewrittenYaml."""
+    for rel in (NAV_LAUNCH, os.path.join(PKG, 'launch', 'safety_layer.launch.py')):
+        src = _text(repo_root, rel)
+        assert "param_rewrites={'use_risk'" in src, rel
+        assert "'use_risk': ParameterValue" not in src, rel
