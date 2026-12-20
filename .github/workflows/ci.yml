@@ -34,7 +34,9 @@ jobs:
             ros-jazzy-rosbridge-suite \
             python3-pip \
             ros-jazzy-xacro
-          pip3 install --no-cache-dir --break-system-packages "onnxruntime>=1.18,<2"
+          pip3 install --no-cache-dir --break-system-packages \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            "onnxruntime>=1.18,<2" "onnx>=1.16,<2" "torch>=2.2,<3" "gymnasium>=0.29,<2" "stable-baselines3>=2.3,<3"
 
       - name: Build ROS 2 workspace
         run: |
