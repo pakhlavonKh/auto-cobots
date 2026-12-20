@@ -5,19 +5,21 @@ The Control Center talks to the robot in two ways:
 | Interface | Port | Used for | Package |
 |---|---|---|---|
 | rosbridge WebSocket (roslibjs) | 9090 | live map, poses, people, predictions, risk, explanations; e-stop topic and safety services | `src/control_center/bridge` (`autocobots_bridge`) |
-| REST API (FastAPI) | 8000 | stored runs, replay, incident history, operator commands with an audit log | `src/control_center/backend` (`autocobots_backend`) |
+| REST API (FastAPI) | 8000 | stored runs, replay, incident history, operator commands with an audit log; serves the operator UI at `/` | `src/control_center/backend` (`autocobots_backend`) |
+| Operator UI (React + roslibjs) | 8000 (built) / 5173 (dev) | live dashboard, replay, incidents, e-stop and profile | `src/control_center/frontend`, see its README |
 
 Both listen on **127.0.0.1** by default.
 
 ## Starting
 
 ```bash
-sudo apt install ros-jazzy-rosbridge-suite python3-fastapi python3-uvicorn python3-httpx
+sudo apt install ros-jazzy-rosbridge-suite python3-fastapi python3-uvicorn python3-httpx nodejs npm
 colcon build --packages-select autocobots_bridge && source install/setup.bash
 
 export AUTOCOBOTS_API_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
-scripts/control_center.sh              # bridge + API, connected to ROS
+scripts/control_center.sh              # bridge + API + UI, connected to ROS
 scripts/control_center.sh --api-only   # stored runs only, no ROS needed
+# operator UI: http://127.0.0.1:8000/
 ```
 
 You can also start each one on its own:
@@ -62,7 +64,7 @@ In Docker, `docker-compose.yml` publishes 9090 and 8000 on the host's loopback o
 | `/safety/explanations` | `autocobots_interfaces/SafetyExplanation` | subscribe |
 | `/safety/state` | `std_msgs/String` | subscribe |
 | `/safety/active_profile` | `std_msgs/String` (JSON: `active_profile`, `description`, `default_max_speed_mps`, `roles`) | subscribe |
-| `/navigation/human_aware_state` | `std_msgs/String` (JSON) | subscribe |
+| `/navigation/human_aware_state` | `std_msgs/String` (`CLEAR\|SLOW\|YIELD cap=… track=… role=… clearance=… reason=…`, #48) | subscribe |
 | `/speed_limit` | `nav2_msgs/SpeedLimit` (0 = no limit) | subscribe |
 | `/safety/estop` | `std_msgs/Bool` (`true` = stop) | publish |
 | `/safety/reset` | `std_srvs/Trigger` | service |

@@ -260,3 +260,18 @@ def test_gateway_uses_real_message_fields(repo_root):
     assert used and used <= fields, used - fields
     assert "'/safety/estop'" in src and "'/safety/reset'" in src
     assert "'/safety/set_behavior_profile'" in src
+
+
+def test_serves_built_ui(store, tmp_path):
+    ui = tmp_path / 'dist'
+    ui.mkdir()
+    (ui / 'index.html').write_text('<div id="root"></div>')
+    c = TestClient(create_app(store, str(tmp_path), None, token=TOKEN, frontend_dir=str(ui)))
+    assert 'id="root"' in c.get('/').text
+    assert c.get('/api/health').json()['ok']          # API routes still win over the UI mount
+
+
+def test_redirects_to_docs_without_ui(store, tmp_path):
+    c = TestClient(create_app(store, str(tmp_path), None, token=TOKEN, frontend_dir=''))
+    r = c.get('/', follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers['location'] == '/docs'

@@ -4,6 +4,8 @@
 #   scripts/control_center.sh --api-only   # API only, stored runs, no ROS needed
 #   scripts/control_center.sh --docker     # inside the container: listen on 0.0.0.0 so the
 #                                          # 127.0.0.1-only port mappings of compose reach it
+#   scripts/control_center.sh --build-ui   # (re)build the operator UI first (needs Node.js >= 18)
+# The UI is served at http://127.0.0.1:8000/ once src/control_center/frontend/dist exists.
 # Commands other than pressing the e-stop need a token:
 #   export AUTOCOBOTS_API_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
 set -euo pipefail
@@ -12,14 +14,23 @@ cd "$REPO_ROOT"
 
 ADDR=127.0.0.1
 API_ONLY=0
+BUILD_UI=0
 for arg in "$@"; do
     case "$arg" in
         --api-only) API_ONLY=1 ;;
         --docker) ADDR=0.0.0.0 ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        --build-ui) BUILD_UI=1 ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
+
+UI_DIR="$REPO_ROOT/src/control_center/frontend"
+if [ "$BUILD_UI" = 1 ] || { [ ! -f "$UI_DIR/dist/index.html" ] && command -v npm >/dev/null; }; then
+    echo "[control_center] building the operator UI (npm)"
+    (cd "$UI_DIR" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build) || echo "[control_center] UI build failed; continuing with the API only"
+fi
+[ -f "$UI_DIR/dist/index.html" ] || echo "[control_center] no UI build (install Node.js and run with --build-ui); API only"
 
 set +u
 [ -f "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash" ] && source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
@@ -41,6 +52,6 @@ if [ "$API_ONLY" = 0 ]; then
 fi
 python3 -m autocobots_backend --host "$ADDR" --import-results "${ROS_FLAG[@]}" &
 pids+=($!)
-echo "[control_center] API docs: http://127.0.0.1:8000/docs"
+echo "[control_center] operator UI: http://127.0.0.1:8000/   API docs: http://127.0.0.1:8000/docs"
 [ "$API_ONLY" = 0 ] && echo "[control_center] rosbridge: ws://127.0.0.1:9090"
 wait -n
