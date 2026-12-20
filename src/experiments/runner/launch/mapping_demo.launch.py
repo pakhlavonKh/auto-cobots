@@ -4,17 +4,21 @@
   ros2 launch autocobots_runner mapping_demo.launch.py drive:=true  # GUI, scripted route
   ros2 launch autocobots_runner mapping_demo.launch.py headless:=true rviz:=false drive:=true
   ros2 launch autocobots_runner mapping_demo.launch.py scenario:=crossing_person
+  ros2 launch autocobots_runner mapping_demo.launch.py drive:=true record_bag:=true   # rosbag2 (#57)
 """
 
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
+                            TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+from autocobots_dataset.bag_launch import bag_launch_arguments, record_bag_actions
 
 
 def generate_launch_description():
@@ -78,6 +82,9 @@ def generate_launch_description():
         DeclareLaunchArgument('route_file',
                               default_value=os.path.join(runner_share, 'config',
                                                          'mapping_route.yaml')),
+        *bag_launch_arguments(),
+        OpaqueFunction(function=record_bag_actions,
+                       args=['mapping', {'localizer': 'slam_mapping'}]),
         sim,
         # Give Gazebo time to load and the robot to spawn before SLAM starts consuming TF.
         TimerAction(period=5.0, actions=[slam]),
