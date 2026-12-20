@@ -76,7 +76,7 @@ def test_risk_profiles_safety_layer_and_explanations_pipeline(repo_root: str) ->
 def test_human_aware_yield_triggers_safety_hold_and_explanation() -> None:
     pol = HumanAwarePolicy()
     # Child directly in path inside safety margin -> policy yields
-    ha = pol.step([Person(track_id=12, x=0.9, y=0.0, role=3)], RobotPose(0.0, 0.0, 0.0), t=1.0, v=0.3)
+    ha = pol.step([Person(track_id=12, x=0.9, y=0.0, role=3)], RobotPose(0.0, 0.0, 0.0), 1.0, 0.3)
     assert ha.action == 'YIELD'
 
     sup = SafetySupervisor(hold=HoldInput(enabled=True))
