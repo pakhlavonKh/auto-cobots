@@ -3,12 +3,12 @@
 [nav_smoke] baseline:  stop_and_wait
 [nav_smoke] localizer: slam_toolbox (slam_mode=baseline, enable_ekf=false) (posegraph: /mnt/c/Users/User/Desktop/auto-cobots/data/results/smoke/20261206_004704/smoke_20261206_005033/posegraph)
 [nav_smoke] warming up for 35s
-[INFO] [1797796021.239850613] [slice_check]: Sampling for 10.0 s ...
-[PASS] topic /clock: 8287 msgs in 10.0s = 828.69 Hz (min 10.00 Hz)
-[PASS] topic /scan: 84 msgs in 10.0s = 8.40 Hz (min 3.00 Hz)
-[PASS] topic /odom: 245 msgs in 10.0s = 24.50 Hz (min 8.00 Hz)
-[PASS] topic /tf: 883 msgs in 10.0s = 88.30 Hz (min 8.00 Hz)
-[PASS] topic /joint_states: 8287 msgs in 10.0s = 828.69 Hz (min 3.00 Hz)
+[INFO] [1797797075.075054754] [slice_check]: Sampling for 10.0 s ...
+[PASS] topic /clock: 7303 msgs in 10.0s = 730.30 Hz (min 10.00 Hz)
+[PASS] topic /scan: 73 msgs in 10.0s = 7.30 Hz (min 3.00 Hz)
+[PASS] topic /odom: 215 msgs in 10.0s = 21.50 Hz (min 8.00 Hz)
+[PASS] topic /tf: 830 msgs in 10.0s = 83.00 Hz (min 8.00 Hz)
+[PASS] topic /joint_states: 7300 msgs in 10.0s = 730.00 Hz (min 3.00 Hz)
 [PASS] topic /map: present, type nav_msgs/msg/OccupancyGrid
 [PASS] topic /global_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
 [PASS] topic /local_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
@@ -16,12 +16,12 @@
 [PASS] topic /cmd_vel: present, type geometry_msgs/msg/Twist
 [PASS] topic /safety/state: present, type std_msgs/msg/String
 [PASS] topic /robot_description: present, type std_msgs/msg/String
-[PASS] topic /imu: 833 msgs in 10.0s = 83.30 Hz (min 20.00 Hz)
-[PASS] topic /camera/color/image_raw: 74 msgs in 10.0s = 7.40 Hz (min 2.00 Hz)
-[PASS] topic /camera/depth/image_raw: 74 msgs in 10.0s = 7.40 Hz (min 2.00 Hz)
-[PASS] topic /camera/camera_info: 83 msgs in 10.0s = 8.30 Hz (min 2.00 Hz)
-[PASS] topic /ground_truth/odom: 245 msgs in 10.0s = 24.50 Hz (min 8.00 Hz)
-[PASS] topic /ground_truth/humans: 201 msgs in 10.0s = 20.10 Hz (min 5.00 Hz)
+[PASS] topic /imu: 734 msgs in 10.0s = 73.40 Hz (min 20.00 Hz)
+[PASS] topic /camera/color/image_raw: 66 msgs in 10.0s = 6.60 Hz (min 2.00 Hz)
+[PASS] topic /camera/depth/image_raw: 68 msgs in 10.0s = 6.80 Hz (min 2.00 Hz)
+[PASS] topic /camera/camera_info: 70 msgs in 10.0s = 7.00 Hz (min 2.00 Hz)
+[PASS] topic /ground_truth/odom: 215 msgs in 10.0s = 21.50 Hz (min 8.00 Hz)
+[PASS] topic /ground_truth/humans: 206 msgs in 10.0s = 20.60 Hz (min 5.00 Hz)
 [PASS] topic /ground_truth/scenario_events: present, type autocobots_interfaces/msg/ScenarioEvent
 [PASS] tf map -> odom: ok
 [PASS] tf odom -> base_link: ok
@@ -30,39 +30,39 @@
 [PASS] tf base_link -> camera_optical_frame: ok
 [PASS] tf base_link -> imu_link: ok
 RESULT: PASS (25/25 checks passed)
-[INFO] [1797796031.270005286] [slice_check]: Report written to data/results/baselines/ac56_eval/crossing_person__stop_and_wait/slice_check.json
+[INFO] [1797797085.103159124] [slice_check]: Report written to data/results/baselines/ac56_eval/crossing_person__stop_and_wait/slice_check.json
 [nav_smoke] waiting up to 600s for Nav2 route to finish
-[nav_route-21] [INFO] [1797796000.530072746] [nav_route]: -> Nav goal 1/4 (east_south_middle): (12.00, 0.00, yaw=1.57)
-[nav_route-21] [INFO] [1797796029.380064325] [nav_route]: Reached Nav goal 1/4 (east_south_middle)
-[nav_route-21] [INFO] [1797796029.918013755] [nav_route]: -> Nav goal 2/4 (east_north_middle): (12.00, 2.60, yaw=3.14)
-[nav_route-21] [INFO] [1797796037.721147162] [nav_route]: Reached Nav goal 2/4 (east_north_middle)
-[nav_route-21] [INFO] [1797796038.250910966] [nav_route]: -> Nav goal 3/4 (west_north_middle): (0.50, 2.60, yaw=-1.57)
-[nav_route-21] [INFO] [1797796065.074436896] [nav_route]: Reached Nav goal 3/4 (west_north_middle)
-[nav_route-21] [INFO] [1797796065.589985346] [nav_route]: -> Nav goal 4/4 (start_home): (0.00, 0.00, yaw=0.00)
-[nav_route-21] [INFO] [1797796073.359987656] [nav_route]: Reached Nav goal 4/4 (start_home)
-[nav_route-21] [INFO] [1797796073.378807672] [nav_route]: Nav route complete.
+[nav_route-21] [INFO] [1797797053.387637172] [nav_route]: -> Nav goal 1/4 (east_south_middle): (12.00, 0.00, yaw=1.57)
+[nav_route-21] [INFO] [1797797080.953095503] [nav_route]: Reached Nav goal 1/4 (east_south_middle)
+[nav_route-21] [INFO] [1797797081.481893751] [nav_route]: -> Nav goal 2/4 (east_north_middle): (12.00, 2.60, yaw=3.14)
+[nav_route-21] [INFO] [1797797088.953315745] [nav_route]: Reached Nav goal 2/4 (east_north_middle)
+[nav_route-21] [INFO] [1797797089.481716476] [nav_route]: -> Nav goal 3/4 (west_north_middle): (0.50, 2.60, yaw=-1.57)
+[nav_route-21] [INFO] [1797797116.054501555] [nav_route]: Reached Nav goal 3/4 (west_north_middle)
+[nav_route-21] [INFO] [1797797116.577619952] [nav_route]: -> Nav goal 4/4 (start_home): (0.00, 0.00, yaw=0.00)
+[nav_route-21] [INFO] [1797797124.297165366] [nav_route]: Reached Nav goal 4/4 (start_home)
+[nav_route-21] [INFO] [1797797124.315412916] [nav_route]: Nav route complete.
 [nav_smoke] shutting down launch
-Run directory: /mnt/c/Users/User/Desktop/auto-cobots/data/results/baselines/ac56_eval/crossing_person__stop_and_wait/metrics (GT samples: 2399)
+Run directory: /mnt/c/Users/User/Desktop/auto-cobots/data/results/baselines/ac56_eval/crossing_person__stop_and_wait/metrics (GT samples: 2331)
 
-[slam_pose] matched=1583 gt_length=28.10 m duration=81.5 s
-  ATE (SE2 aligned):     rmse=0.0050 m, mean=0.0044 m, max=0.0119 m, yaw_rmse=0.0016 rad
-  ATE (initial aligned): rmse=0.0209 m, mean=0.0165 m, max=0.0413 m, yaw_rmse=0.0033 rad
-  RPE (dt=1.0s):       rmse=0.0045 m, drift=0.0044 m/s, yaw_rmse=0.0012 rad
-  RPE (ds=1.0m):       rmse=0.0053 m, drift=0.52 %, yaw_rmse=0.0015 rad
+[slam_pose] matched=1543 gt_length=28.14 m duration=79.2 s
+  ATE (SE2 aligned):     rmse=0.0052 m, mean=0.0046 m, max=0.0127 m, yaw_rmse=0.0017 rad
+  ATE (initial aligned): rmse=0.0211 m, mean=0.0167 m, max=0.0394 m, yaw_rmse=0.0037 rad
+  RPE (dt=1.0s):       rmse=0.0040 m, drift=0.0039 m/s, yaw_rmse=0.0013 rad
+  RPE (ds=1.0m):       rmse=0.0054 m, drift=0.53 %, yaw_rmse=0.0019 rad
 
-[odom] matched=2399 gt_length=28.10 m duration=81.5 s
+[odom] matched=2331 gt_length=28.14 m duration=79.2 s
   ATE (SE2 aligned):     rmse=0.0000 m, mean=0.0000 m, max=0.0001 m, yaw_rmse=0.0000 rad
-  ATE (initial aligned): rmse=0.0001 m, mean=0.0000 m, max=0.0001 m, yaw_rmse=0.0000 rad
+  ATE (initial aligned): rmse=0.0000 m, mean=0.0000 m, max=0.0001 m, yaw_rmse=0.0000 rad
   RPE (dt=1.0s):       rmse=0.0000 m, drift=0.0000 m/s, yaw_rmse=0.0000 rad
   RPE (ds=1.0m):       rmse=0.0000 m, drift=0.00 %, yaw_rmse=0.0000 rad
 
 [safety] human-robot separation (ground truth)
-  all      samples=1614 min_clearance=0.160 m violation=2.8 s (3 episodes) contact=0.0 s (0) v_robot_max=0.55 m/s
-  visitor  margin=0.70 m samples=807 min_clearance=0.160 m violation=1.5 s (1 episodes) contact=0.0 s (0) v_robot_max=0.55 m/s
-  worker   margin=0.50 m samples=807 min_clearance=0.287 m violation=1.3 s (2 episodes) contact=0.0 s (0) v_robot_max=0.54 m/s
+  all      samples=1574 min_clearance=-0.220 m violation=4.6 s (3 episodes) contact=1.4 s (2) v_robot_max=0.55 m/s
+  visitor  margin=0.70 m samples=787 min_clearance=0.147 m violation=1.5 s (1 episodes) contact=0.0 s (0) v_robot_max=0.55 m/s
+  worker   margin=0.50 m samples=787 min_clearance=-0.220 m violation=3.1 s (2 episodes) contact=1.4 s (2) v_robot_max=0.55 m/s
 
-[events] 2 scenario event(s): worker_crossing_west_walk:start@1.2s, visitor_crossing_east_walk:start@10.0s
-[map_ghosting] occupied=4437 explained=4437 ghost=0 (0.0 %, 0.00 m^2)
+[events] 2 scenario event(s): worker_crossing_west_walk:start@1.1s, visitor_crossing_east_walk:start@10.0s
+[map_ghosting] occupied=4435 explained=4435 ghost=0 (0.0 %, 0.00 m^2)
   human=0.00 m^2  temporary=0.00 m^2  other=0.00 m^2
 
 [nav_smoke] scenario:    crossing_person (localizer: slam_toolbox)

@@ -54,5 +54,5 @@ for baseline in $BASELINES; do
 done
 
 echo
-ros2 run autocobots_metrics summarize_baseline "$ROOT"
+ros2 run autocobots_metrics summarize_baseline "$ROOT" --title "Navigation baselines (issue #56)"
 echo "[baseline_eval] runs with a failed check: $FAILED"

@@ -54,7 +54,9 @@ flowchart LR
   Following the arc keeps walls beside a bend out of the zone. Reversing uses the rear edge.
 - States: `CLEAR` → `HOLD` (obstacle in the zone) → `WAIT` (zone clear, still held for `wait_s`
   = 2 s; an obstacle within `resume_distance` = 1 m returns to `HOLD`) → `CLEAR`.
-- Turning on the spot (|linear| < `min_linear`) is never held, so the robot can turn away.
+- Turning on the spot (|linear| < `min_linear`): in `HOLD` the robot may turn away once such
+  commands last `turn_release_s` (0.5 s), so single low-speed or missing commands while stopped do
+  not make it start and stop; `WAIT` always runs its full `wait_s`.
 - `max_wait_s` (20 s): after holding that long the rule releases for `bypass_s` (5 s) so Nav2 can
   replan around a static obstacle (fallen box, blocked aisle); `0` waits forever.
 - No perception, no prediction, no roles, no map: only `/scan` and the controller command

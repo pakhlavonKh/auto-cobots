@@ -36,14 +36,15 @@ class StopAndWaitConfig:
     max_wait_s: float = 20.0         # s of continuous holding before a bypass; 0 = never
     bypass_s: float = 5.0            # s the rule steps aside after max_wait_s
     min_linear: float = 0.02         # m/s; slower commands count as "turning on the spot"
+    turn_release_s: float = 0.5      # s of such commands before a HOLD lets the robot turn
 
     def __post_init__(self):
         if not self.stop_distance > 0.0:
             raise ValueError('stop_distance must be > 0')
         if self.resume_distance < self.stop_distance:
             raise ValueError('resume_distance must be >= stop_distance')
-        if self.lateral_margin < 0.0 or self.wait_s < 0.0 or self.bypass_s < 0.0:
-            raise ValueError('lateral_margin, wait_s and bypass_s must be >= 0')
+        if min(self.lateral_margin, self.wait_s, self.bypass_s, self.turn_release_s) < 0.0:
+            raise ValueError('lateral_margin, wait_s, bypass_s and turn_release_s must be >= 0')
         if self.max_wait_s < 0.0:
             raise ValueError('max_wait_s must be >= 0 (0 = wait forever)')
         if not self.footprint_front_x > self.footprint_rear_x:
@@ -99,6 +100,7 @@ class StopAndWait:
         self.clear_since: Optional[float] = None
         self.bypass_until: Optional[float] = None
         self.last_distance: Optional[float] = None
+        self.turn_since: Optional[float] = None  # start of the current low-speed command run
         self.holds = 0           # number of HOLD episodes
         self.bypasses = 0
 
@@ -117,11 +119,22 @@ class StopAndWait:
             self.state, self.bypass_until = CLEAR, None
 
         if abs(linear_cmd) < cfg.min_linear:
-            # Turning on the spot (or standing): never held, the state is kept for when the
-            # controller drives again. Holding time still counts towards max_wait_s.
+            # Turning on the spot (or no command). The zone cannot be judged without a driving
+            # direction, so the state is kept for when the controller drives again.
             self.last_distance = None
-            self._check_bypass(t)
-            return False
+            if self.turn_since is None:
+                self.turn_since = t
+            if self.state == WAIT:
+                # nothing ahead any more: the wait is timed and is not cut short
+                if t - self.clear_since >= cfg.wait_s:
+                    self.state, self.hold_since, self.clear_since = CLEAR, None, None
+                return self._check_bypass(t)
+            if not self._check_bypass(t):
+                return False
+            # HOLD: let the robot turn away, but only for a sustained turn command; single
+            # low-speed or missing commands while stopped would make it start and stop.
+            return t - self.turn_since < cfg.turn_release_s
+        self.turn_since = None
         # While held the controller keeps asking to drive; the zone it would drive into is
         # what has to clear, with the longer resume distance as hysteresis.
         reach = cfg.resume_distance if self.holding else cfg.stop_distance

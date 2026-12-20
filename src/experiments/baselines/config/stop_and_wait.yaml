@@ -16,7 +16,8 @@ stop_and_wait:
     wait_s: 2.0               # s the zone must stay clear before driving again
     max_wait_s: 20.0          # s of continuous holding before the planner may try a detour
     bypass_s: 5.0             # s the rule steps aside for that detour
-    min_linear: 0.02          # m/s; slower commands = turning on the spot, never held
+    min_linear: 0.02          # m/s; slower commands = turning on the spot
+    turn_release_s: 0.5       # s of turning commands before a HOLD lets the robot turn away
 
     footprint_front_x: 0.29
     footprint_rear_x: -0.27

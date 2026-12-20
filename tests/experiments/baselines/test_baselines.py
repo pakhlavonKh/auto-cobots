@@ -110,6 +110,8 @@ def test_config_validation():
         StopAndWaitConfig(max_wait_s=-1.0)
     with pytest.raises(ValueError):
         StopAndWaitConfig(footprint_front_x=-1.0)
+    with pytest.raises(ValueError):
+        StopAndWaitConfig(turn_release_s=-0.1)
 
 
 def test_zone_straight_ahead_and_behind():
@@ -161,13 +163,31 @@ def test_hysteresis_between_stop_and_resume_distance():
     assert rule.state == HOLD
 
 
-def test_turning_on_the_spot_is_never_held():
+def test_turning_on_the_spot():
     rule = StopAndWait(CFG)
     near = [(FRONT + 0.3, 0.0)]
-    assert rule.update(near, 0.0, 0.0, angular_cmd=0.8) is False
+    assert rule.update(near, 0.0, 0.0, angular_cmd=0.8) is False    # not held: CLEAR
     assert rule.update(near, 0.4, 0.1) is True
-    assert rule.update(near, 0.0, 0.2, angular_cmd=0.8) is False   # may turn away
-    assert rule.update(near, 0.4, 0.3) is True                     # still blocked when driving
+    # a sustained turn command in HOLD lets the robot turn away
+    assert rule.update(near, 0.0, 0.2, angular_cmd=0.8) is True
+    assert rule.update(near, 0.0, 0.6, angular_cmd=0.8) is True
+    assert rule.update(near, 0.0, 0.75, angular_cmd=0.8) is False  # 0.5 s of turning
+    assert rule.state == HOLD
+    assert rule.update(near, 0.4, 0.85) is True                    # still blocked when driving
+
+
+def test_no_start_stop_while_held():
+    # first live runs: single low-speed / missing commands while stopped released the hold
+    # for a moment, so the robot started and stopped during the wait
+    rule = StopAndWait(CFG)
+    near = [(FRONT + 0.3, 0.0)]
+    assert rule.update(near, 0.4, 0.0) is True
+    for t in (0.1, 0.3, 0.5, 0.7):          # alternating drive / zero commands
+        assert rule.update(near, 0.0 if t in (0.1, 0.5) else 0.4, t) is True
+    assert rule.update([], 0.4, 1.0) is True and rule.state == WAIT
+    for i in range(1, 20):                  # zero commands during the wait: still held
+        assert rule.update([], 0.0, 1.0 + i * 0.1) is True, i
+    assert rule.update([], 0.0, 3.0) is False and rule.state == CLEAR
 
 
 def test_bypass_after_max_wait():
@@ -213,7 +233,7 @@ def test_node_config_matches_safety_layer(repo_root):
     StopAndWaitConfig(**{k: node[k] for k in (
         'stop_distance', 'resume_distance', 'lateral_margin', 'footprint_front_x',
         'footprint_rear_x', 'footprint_half_width', 'wait_s', 'max_wait_s', 'bypass_s',
-        'min_linear')})
+        'min_linear', 'turn_release_s')})
 
 
 def test_node_declares_every_config_key(repo_root):
@@ -284,6 +304,7 @@ def test_scripts_use_the_registry(repo_root):
     assert 'baseline_info --scenarios' in ev
     assert re.search(r'NAV_BASELINE="\$baseline"', ev)
     assert 'nav_smoke_test.sh' in ev
+    assert '--title "Navigation baselines (issue #56)"' in ev
 
 
 def test_summary_has_baseline_column(tmp_path):

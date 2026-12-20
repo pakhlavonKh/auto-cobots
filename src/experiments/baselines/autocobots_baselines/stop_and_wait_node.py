@@ -24,7 +24,7 @@ from .stop_and_wait import StopAndWait, StopAndWaitConfig, scan_to_points
 
 CONFIG_KEYS = ('stop_distance', 'resume_distance', 'lateral_margin', 'footprint_front_x',
                'footprint_rear_x', 'footprint_half_width', 'wait_s', 'max_wait_s', 'bypass_s',
-               'min_linear')
+               'min_linear', 'turn_release_s')
 
 
 class StopAndWaitNode(Node):
