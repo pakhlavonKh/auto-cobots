@@ -110,6 +110,7 @@ def train_policy(
     layouts: Sequence[str] = DEFAULT_LAYOUTS,
     env_cfg: Optional[EnvConfig] = None,
     learning_rate: float = 3e-4,
+    n_steps: int = 512,
 ) -> TrainResult:
     """Train a PPO or SAC policy on multi-layout WarehouseNavEnv and export artifacts."""
     from stable_baselines3 import PPO, SAC
@@ -132,9 +133,9 @@ def train_policy(
         model = PPO(
             'MlpPolicy', vec_env,
             learning_rate=learning_rate,
-            n_steps=512,
+            n_steps=n_steps,
             batch_size=64,
-            n_epochs=5,
+            n_epochs=8,
             gamma=0.99,
             seed=seed,
             verbose=0,
