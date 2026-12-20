@@ -23,7 +23,7 @@ Place individual ROS 2 packages directly inside the corresponding existing modul
 | `src/common/` | `autocobots_common` | ament_python | M3 |
 | `src/simulation/human_avatars/` | `autocobots_human_avatars` | ament_python | M3 |
 | `src/simulation/scripted_events/` | `autocobots_scenarios` | ament_python | M3 |
-| `src/experiments/logging/` | `autocobots_dataset` (synthetic sensor + label recording) | ament_python | M4 |
+| `src/experiments/logging/` | `autocobots_dataset` (synthetic sensor + label recording; rosbag2 run recording and replay, AC-57) | ament_python | M4 |
 | `src/perception/tracking/` | `autocobots_tracking` (anonymous multi-object person tracker) | ament_python | M4 |
 | `src/perception/person_type/` | `autocobots_person_type` (anonymous human role classifier) | ament_python | M4 |
 | `src/experiments/baselines/` | `autocobots_baselines` (static-map and stop-and-wait navigation baselines) | ament_python | AC-56 |

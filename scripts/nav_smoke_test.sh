@@ -17,6 +17,9 @@
 #   NAV_GATE_METRICS=1|0      fail on ATE/RPE thresholds (default 1; the degradation baseline uses 0)
 #   NAV_OUT_DIR=<dir>         output directory (default data/results/nav_smoke/<timestamp>)
 #   NAV_HUMAN_AWARE=1         human-aware navigation (issue #48; perception, risk, yield, social costmap)
+#   NAV_RECORD_BAG=1          record the run as a rosbag2 (issue #57) into NAV_BAG_PATH
+#                             (default data/rosbags/nav_smoke/<timestamp>_<scenario>);
+#                             NAV_BAG_PROFILE=light|full (full adds the RGB-D images)
 #   NAV_BASELINE=<name>       navigation baseline (issue #56): static_map | stop_and_wait | autocobots;
 #                             fixes the localizer and the subsystem switches (overrides the variables above)
 #
@@ -73,6 +76,11 @@ LAUNCH_EXTRA=()
 [ "${NAV_HUMAN_AWARE:-0}" = "1" ] && LAUNCH_EXTRA+=("human_aware:=true")
 # NAV_BASELINE: navigation_demo applies the baseline's arguments itself (issue #56)
 [ -n "$BASELINE" ] && LAUNCH_EXTRA+=("baseline:=$BASELINE")
+BAG_PATH=""
+if [ "${NAV_RECORD_BAG:-0}" = "1" ]; then
+    BAG_PATH="${NAV_BAG_PATH:-$REPO_ROOT/data/rosbags/nav_smoke/$(date +%Y%m%d_%H%M%S)_${SCENARIO:-static}}"
+    LAUNCH_EXTRA+=("record_bag:=true" "bag_profile:=${NAV_BAG_PROFILE:-light}" "bag_path:=$BAG_PATH")
+fi
 POSEGRAPH="${POSEGRAPH:-}"
 if [ "$LOCALIZER" = "slam_toolbox" ]; then
     if [ -z "$POSEGRAPH" ]; then
@@ -122,6 +130,7 @@ fi
 echo "[nav_smoke] output:    $OUT"
 echo "[nav_smoke] scenario:  ${SCENARIO:-none}"
 [ -n "$BASELINE" ] && echo "[nav_smoke] baseline:  $BASELINE"
+[ -n "$BAG_PATH" ] && echo "[nav_smoke] rosbag2:   $BAG_PATH (${NAV_BAG_PROFILE:-light})"
 echo "[nav_smoke] localizer: $LOCALIZER (slam_mode=$SLAM_MODE, enable_ekf=$ENABLE_EKF) ${POSEGRAPH:+(posegraph: $POSEGRAPH)}"
 # setsid: the launch gets its own process group so that every node it started
 # (including orphans) can be stopped together at the end.
@@ -137,6 +146,13 @@ stop_launch() {
     if [ -n "${LAUNCH_PID:-}" ] && kill -0 "$LAUNCH_PID" 2>/dev/null; then
         echo "[nav_smoke] shutting down launch"
         pkill -TERM -f "trajectory_recorder.*output_dir:=$METRICS_DIR" 2>/dev/null || true
+        if [ -n "$BAG_PATH" ]; then
+            # stop the bag first and let rosbag2 finish writing (metadata.yaml)
+            pkill -INT -f "bag_record --output $BAG_PATH" 2>/dev/null || true
+            for _ in $(seq 1 40); do
+                pgrep -f "bag_record --output $BAG_PATH" >/dev/null 2>&1 || break; sleep 0.5
+            done
+        fi
         sleep 1
         kill -TERM "$LAUNCH_PID" 2>/dev/null
         for _ in $(seq 1 40); do kill -0 "$LAUNCH_PID" 2>/dev/null || break; sleep 0.5; done
@@ -220,6 +236,7 @@ json.dump({
     'scenario': '${SCENARIO:-none}',
     'localizer': '$LOCALIZER',
     'baseline': '${BASELINE:-}',
+    'bag': '${BAG_PATH:-}',
     'posegraph': '${POSEGRAPH}',
     'slice_ok': $([ "$SLICE_OK" = 0 ] && echo True || echo False),
     'route_ok': $([ "$ROUTE_OK" = 0 ] && echo True || echo False),

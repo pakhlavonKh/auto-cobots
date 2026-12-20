@@ -23,6 +23,12 @@ human_aware and reactive_stop to one of the configurations of autocobots_baselin
 
 reactive_stop:=true adds the reactive LiDAR stop-and-wait rule (autocobots_baselines), which
 holds the robot through the safety layer's hold input.
+
+record_bag:=true (issue #57) records the run as a rosbag2 into data/rosbags/ (bag_profile:=light
+without the RGB-D images, or full; bag_path:=<dir> to choose the directory):
+
+  ros2 launch autocobots_runner navigation_demo.launch.py scenario:=crossing_person \
+      drive:=true record_bag:=true
 """
 
 import datetime
@@ -37,6 +43,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
+from autocobots_dataset.bag_launch import bag_launch_arguments, record_bag_actions
 from autocobots_runner.nav_route_logic import find_latest_posegraph
 
 
@@ -299,9 +306,12 @@ def generate_launch_description():
                                           'stop_and_wait or autocobots; overrides localizer, '
                                           'slam_mode, use_dynamic_filter, enable_ekf, '
                                           'human_aware and reactive_stop'),
+        *bag_launch_arguments(),
         # first: the baseline sets the arguments every later action reads
         OpaqueFunction(function=_apply_baseline),
         OpaqueFunction(function=_check_options),
+        # rosbag2 from the start, so /tf_static and the first scenario events are in the bag
+        OpaqueFunction(function=record_bag_actions, args=['navigation']),
         sim,
         OpaqueFunction(function=_resolve_slam_and_metrics, args=[slam_share]),
         TimerAction(period=7.0, actions=[navigation]),

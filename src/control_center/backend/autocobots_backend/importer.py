@@ -4,6 +4,9 @@ A run directory is recognised by run_info.json (written by scripts/nav_smoke_tes
 may contain metrics.json and metrics/{ground_truth,humans}.csv. Safety explanation audit logs
 (JSONL from the explanation node's log_file, #49) are imported from metrics/*explanations*.jsonl
 or *explanations*.jsonl in the run directory.
+
+Runs converted from a rosbag2 (autocobots_dataset bag_to_run, #57) have kind "replay" in
+run_info.json and may add metrics/risk.csv (the /safety/risk timeline).
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ def import_run(store: Store, run_dir: str, root: str) -> int:
                     traj.append((t, _f(r.get('x')), _f(r.get('y')), _f(r.get('yaw'))))
     duration = (traj[-1][0] - traj[0][0]) if len(traj) > 1 else None
     run_id = store.upsert_run(
-        run_name(run_dir, root), 'nav_smoke',
+        run_name(run_dir, root), str(info.get('kind') or 'nav_smoke'),
         scenario=info.get('scenario'), localizer=info.get('localizer'),
         source_dir=os.path.abspath(run_dir),
         started_at=os.path.getmtime(os.path.join(run_dir, 'run_info.json')),
@@ -76,6 +79,17 @@ def import_run(store: Store, run_dir: str, root: str) -> int:
                 (_f(r['timestamp_s']), _int(r.get('track_id')), _int(r.get('role')),
                  _f(r.get('x')), _f(r.get('y')), _f(r.get('vx')), _f(r.get('vy')))
                 for r in csv.DictReader(fh) if _f(r.get('timestamp_s')) is not None])
+
+    risk = os.path.join(run_dir, 'metrics', 'risk.csv')
+    if os.path.isfile(risk):
+        with open(risk, encoding='utf-8') as fh:
+            for r in csv.DictReader(fh):
+                t, score = _f(r.get('timestamp_s')), _f(r.get('risk_score'))
+                if t is None or score is None:
+                    continue
+                store.add_risk(run_id, t, _int(r.get('level')) or 0, score,
+                               _f(r.get('min_distance_m')), _f(r.get('time_to_collision_s')),
+                               _int(r.get('dominant_track_id')))
 
     for path in sorted(set(glob.glob(os.path.join(run_dir, '*explanations*.jsonl'))
                            + glob.glob(os.path.join(run_dir, 'metrics', '*explanations*.jsonl')))):

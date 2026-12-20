@@ -221,6 +221,16 @@ bash scripts/baseline_eval.sh        # static_map + stop_and_wait over the six w
 
 Details: [doc/architecture/milestone-9-baselines.md](doc/architecture/milestone-9-baselines.md)
 
+### 5. Run Recording & rosbag2 Replay
+
+```bash
+SCENARIO=crossing_person NAV_RECORD_BAG=1 bash scripts/nav_smoke_test.sh     # bag in data/rosbags/
+ros2 launch autocobots_dataset bag_replay.launch.py bag:=data/rosbags/<bag>  # replay with /clock
+ros2 run autocobots_dataset bag_to_run data/rosbags/<bag>                    # run dir for metrics + Control Center
+```
+
+Details: [doc/architecture/milestone-9-rosbag-replay.md](doc/architecture/milestone-9-rosbag-replay.md)
+
 ---
 
 ## 👥 Milestone 3 — Dynamic Environment, RGB-D/IMU Sensors & Shared Contracts
