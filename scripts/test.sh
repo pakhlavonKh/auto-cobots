@@ -11,4 +11,8 @@ if [ -f "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash" ]; then
     set -u
 fi
 cd "$REPO_ROOT"
-python3 -m pytest tests -p no:cacheprovider "$@"
+# The ROS launch_testing pytest plugins (loaded once ROS is sourced) import every test file
+# while collecting; a module-level pytest.skip there (e.g. an optional dependency missing)
+# then skips the whole directory and pytest exits 5 with "no tests collected". The repository
+# has no launch tests, so the plugins are disabled.
+python3 -m pytest tests -p no:cacheprovider -p no:launch_testing -p no:launch_ros "$@"

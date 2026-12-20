@@ -13,18 +13,28 @@ import time
 
 import pytest
 
-pytest.importorskip('fastapi')
-uvicorn = pytest.importorskip('uvicorn')
-sync_api = pytest.importorskip('playwright.sync_api')
+# No module-level pytest.skip: with the ROS launch_testing plugins loaded it skips the whole
+# directory (CI: "no tests collected", exit 5). Missing optional parts mark the tests instead.
+try:
+    import fastapi  # noqa: F401
+    import uvicorn
+    from playwright import sync_api
+except ImportError as exc:
+    uvicorn = sync_api = None
+    _MISSING = f'optional dependency missing: {exc.name}'
+else:
+    _MISSING = ''
 
-from autocobots_backend.app import DEFAULT_FRONTEND, create_app  # noqa: E402
-from autocobots_backend.db import Store  # noqa: E402
+if not _MISSING:
+    from autocobots_backend.app import DEFAULT_FRONTEND, create_app
+    from autocobots_backend.db import Store
 
-from test_backend import FakeGateway, make_run  # noqa: E402
+    from test_backend import FakeGateway, make_run
 
-if not os.path.isfile(os.path.join(DEFAULT_FRONTEND, 'index.html')):
-    pytest.skip('operator UI not built (cd src/control_center/frontend && npm run build)',
-                allow_module_level=True)
+    if not os.path.isfile(os.path.join(DEFAULT_FRONTEND, 'index.html')):
+        _MISSING = 'operator UI not built (cd src/control_center/frontend && npm run build)'
+
+pytestmark = pytest.mark.skipif(bool(_MISSING), reason=_MISSING or 'n/a')
 
 
 def launch(p):
