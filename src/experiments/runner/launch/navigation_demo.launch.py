@@ -13,6 +13,16 @@ safety layer's risk and hold inputs:
 
   ros2 launch autocobots_runner navigation_demo.launch.py scenario:=crossing_person \
       drive:=true human_aware:=true
+
+baseline:=<name> (issue #56) fixes localizer, slam_mode, use_dynamic_filter, enable_ekf,
+human_aware and reactive_stop to one of the configurations of autocobots_baselines
+(static_map, stop_and_wait, autocobots); values given for those arguments are overridden:
+
+  ros2 launch autocobots_runner navigation_demo.launch.py scenario:=fallen_box \
+      drive:=true baseline:=stop_and_wait
+
+reactive_stop:=true adds the reactive LiDAR stop-and-wait rule (autocobots_baselines), which
+holds the robot through the safety layer's hold input.
 """
 
 import datetime
@@ -21,7 +31,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
-                            LogInfo, OpaqueFunction, TimerAction)
+                            LogInfo, OpaqueFunction, SetLaunchConfiguration, TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
@@ -40,6 +50,44 @@ def _guess_repo_root() -> str:
             return cur
         cur = os.path.dirname(cur)
     return os.getcwd()
+
+
+def _is_true(context, name) -> bool:
+    return LaunchConfiguration(name).perform(context).strip().lower() in ('1', 'true', 'yes')
+
+
+def _apply_baseline(context):
+    """baseline:=<name> (issue #56): set the launch arguments of that baseline."""
+    name = LaunchConfiguration('baseline').perform(context).strip().lower()
+    actions = []
+    if name and name != 'none':
+        from autocobots_baselines.registry import get
+        b = get(name)
+        actions.append(LogInfo(msg=f'[autocobots_runner] baseline {b.name}: {b.description} '
+                                   f'({" ".join(b.cli_args())})'))
+        actions += [SetLaunchConfiguration(k, v) for k, v in b.launch_args.items()]
+    return actions
+
+
+def _check_options(context):
+    if _is_true(context, 'human_aware') and _is_true(context, 'reactive_stop'):
+        # both drive the safety layer's hold input (/navigation/yield)
+        raise RuntimeError('human_aware:=true and reactive_stop:=true exclude each other')
+    return []
+
+
+def _reactive_stop_stack(context):
+    """Reactive stop-and-wait baseline (issue #56)."""
+    if not _is_true(context, 'reactive_stop'):
+        return []
+    share = get_package_share_directory('autocobots_baselines')
+    return [
+        LogInfo(msg='[autocobots_runner] reactive stop-and-wait on (issue #56)'),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(share, 'launch',
+                                                       'stop_and_wait.launch.py')),
+            launch_arguments={'use_sim_time': 'true'}.items()),
+    ]
 
 
 def _human_aware_stack(context):
@@ -187,7 +235,12 @@ def generate_launch_description():
                           'global_costmap_rolling': rolling_global_costmap,
                           # human-aware navigation (#48): risk caps/stops and yield holds
                           'use_risk': LaunchConfiguration('human_aware'),
-                          'use_hold': LaunchConfiguration('human_aware')}.items(),
+                          # hold input: human-aware yielding (#48) or stop-and-wait (#56)
+                          'use_hold': PythonExpression([
+                              "'true' if '", LaunchConfiguration('human_aware'),
+                              "'.strip().lower() in ('1', 'true', 'yes') or '",
+                              LaunchConfiguration('reactive_stop'),
+                              "'.strip().lower() in ('1', 'true', 'yes') else 'false'"])}.items(),
     )
 
     rviz_node = Node(
@@ -239,12 +292,23 @@ def generate_launch_description():
         DeclareLaunchArgument('human_aware', default_value='false',
                               description='Human-aware navigation (#48): perception, risk, '
                                           'role-aware speed, yielding, social costmap'),
+        DeclareLaunchArgument('reactive_stop', default_value='false',
+                              description='Reactive LiDAR stop-and-wait baseline rule (#56)'),
+        DeclareLaunchArgument('baseline', default_value='',
+                              description='Navigation baseline (#56): static_map, '
+                                          'stop_and_wait or autocobots; overrides localizer, '
+                                          'slam_mode, use_dynamic_filter, enable_ekf, '
+                                          'human_aware and reactive_stop'),
+        # first: the baseline sets the arguments every later action reads
+        OpaqueFunction(function=_apply_baseline),
+        OpaqueFunction(function=_check_options),
         sim,
         OpaqueFunction(function=_resolve_slam_and_metrics, args=[slam_share]),
         TimerAction(period=7.0, actions=[navigation]),
         # perception starts with navigation, before the route; the safety layer holds the
         # robot (FAULT risk/hold timeout) until risk and human-aware nodes publish
         TimerAction(period=7.0, actions=[OpaqueFunction(function=_human_aware_stack)]),
+        TimerAction(period=7.0, actions=[OpaqueFunction(function=_reactive_stop_stack)]),
         rviz_node,
         TimerAction(period=10.0, actions=[nav_driver]),
     ])

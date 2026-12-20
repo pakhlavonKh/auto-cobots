@@ -1,0 +1,67 @@
+[nav_smoke] output:    data/results/baselines/ac56_eval/shifted_rack__stop_and_wait
+[nav_smoke] scenario:  shifted_rack
+[nav_smoke] baseline:  stop_and_wait
+[nav_smoke] localizer: slam_toolbox (slam_mode=baseline, enable_ekf=false) (posegraph: /mnt/c/Users/User/Desktop/auto-cobots/data/results/smoke/20261206_004704/smoke_20261206_005033/posegraph)
+[nav_smoke] warming up for 35s
+[INFO] [1797796335.117167532] [slice_check]: Sampling for 10.0 s ...
+[PASS] topic /clock: 9363 msgs in 10.0s = 936.26 Hz (min 10.00 Hz)
+[PASS] topic /scan: 94 msgs in 10.0s = 9.40 Hz (min 3.00 Hz)
+[PASS] topic /odom: 277 msgs in 10.0s = 27.70 Hz (min 8.00 Hz)
+[PASS] topic /tf: 960 msgs in 10.0s = 96.00 Hz (min 8.00 Hz)
+[PASS] topic /joint_states: 9362 msgs in 10.0s = 936.16 Hz (min 3.00 Hz)
+[PASS] topic /map: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /global_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /local_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /cmd_vel_monitored: present, type geometry_msgs/msg/Twist
+[PASS] topic /cmd_vel: present, type geometry_msgs/msg/Twist
+[PASS] topic /safety/state: present, type std_msgs/msg/String
+[PASS] topic /robot_description: present, type std_msgs/msg/String
+[PASS] topic /imu: 940 msgs in 10.0s = 94.00 Hz (min 20.00 Hz)
+[PASS] topic /camera/color/image_raw: 82 msgs in 10.0s = 8.20 Hz (min 2.00 Hz)
+[PASS] topic /camera/depth/image_raw: 84 msgs in 10.0s = 8.40 Hz (min 2.00 Hz)
+[PASS] topic /camera/camera_info: 87 msgs in 10.0s = 8.70 Hz (min 2.00 Hz)
+[PASS] topic /ground_truth/odom: 277 msgs in 10.0s = 27.70 Hz (min 8.00 Hz)
+[PASS] topic /ground_truth/humans: 263 msgs in 10.0s = 26.30 Hz (min 5.00 Hz)
+[PASS] topic /ground_truth/scenario_events: present, type autocobots_interfaces/msg/ScenarioEvent
+[PASS] tf map -> odom: ok
+[PASS] tf odom -> base_link: ok
+[PASS] tf base_link -> laser: ok
+[PASS] tf map -> laser: ok
+[PASS] tf base_link -> camera_optical_frame: ok
+[PASS] tf base_link -> imu_link: ok
+RESULT: PASS (25/25 checks passed)
+[INFO] [1797796345.152422074] [slice_check]: Report written to data/results/baselines/ac56_eval/shifted_rack__stop_and_wait/slice_check.json
+[nav_smoke] waiting up to 600s for Nav2 route to finish
+[nav_route-21] [INFO] [1797796314.210672592] [nav_route]: -> Nav goal 1/4 (east_south_middle): (12.00, 0.00, yaw=1.57)
+[nav_route-21] [INFO] [1797796339.133922516] [nav_route]: Reached Nav goal 1/4 (east_south_middle)
+[nav_route-21] [INFO] [1797796339.653636738] [nav_route]: -> Nav goal 2/4 (east_north_middle): (12.00, 2.60, yaw=3.14)
+[nav_route-21] [INFO] [1797796347.178360303] [nav_route]: Reached Nav goal 2/4 (east_north_middle)
+[nav_route-21] [INFO] [1797796347.704438596] [nav_route]: -> Nav goal 3/4 (west_north_middle): (0.50, 2.60, yaw=-1.57)
+[nav_route-21] [INFO] [1797796371.385566477] [nav_route]: Reached Nav goal 3/4 (west_north_middle)
+[nav_route-21] [INFO] [1797796371.905711161] [nav_route]: -> Nav goal 4/4 (start_home): (0.00, 0.00, yaw=0.00)
+[nav_route-21] [INFO] [1797796379.627892855] [nav_route]: Reached Nav goal 4/4 (start_home)
+[nav_route-21] [INFO] [1797796379.644682304] [nav_route]: Nav route complete.
+[nav_smoke] shutting down launch
+Run directory: /mnt/c/Users/User/Desktop/auto-cobots/data/results/baselines/ac56_eval/shifted_rack__stop_and_wait/metrics (GT samples: 2265)
+
+[slam_pose] matched=1514 gt_length=28.12 m duration=77.0 s
+  ATE (SE2 aligned):     rmse=0.0062 m, mean=0.0055 m, max=0.0195 m, yaw_rmse=0.0017 rad
+  ATE (initial aligned): rmse=0.0223 m, mean=0.0178 m, max=0.0405 m, yaw_rmse=0.0036 rad
+  RPE (dt=1.0s):       rmse=0.0049 m, drift=0.0047 m/s, yaw_rmse=0.0015 rad
+  RPE (ds=1.0m):       rmse=0.0060 m, drift=0.59 %, yaw_rmse=0.0021 rad
+
+[odom] matched=2265 gt_length=28.12 m duration=77.0 s
+  ATE (SE2 aligned):     rmse=0.0000 m, mean=0.0000 m, max=0.0001 m, yaw_rmse=0.0000 rad
+  ATE (initial aligned): rmse=0.0001 m, mean=0.0000 m, max=0.0001 m, yaw_rmse=0.0000 rad
+  RPE (dt=1.0s):       rmse=0.0000 m, drift=0.0000 m/s, yaw_rmse=0.0000 rad
+  RPE (ds=1.0m):       rmse=0.0000 m, drift=0.00 %, yaw_rmse=0.0000 rad
+
+[events] 1 scenario event(s): rack_c_shift:start@25.0s
+[map_ghosting] occupied=4434 explained=4434 ghost=0 (0.0 %, 0.00 m^2)
+  human=0.00 m^2  temporary=0.00 m^2  other=0.00 m^2
+  cells on changed objects: rack_c=338
+
+[nav_smoke] scenario:    shifted_rack (localizer: slam_toolbox)
+[nav_smoke] slice_check: PASS
+[nav_smoke] nav_route:   PASS (4/4 goals)
+[nav_smoke] metrics:     PASS

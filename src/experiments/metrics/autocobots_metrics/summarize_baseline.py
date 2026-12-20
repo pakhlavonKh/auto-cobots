@@ -35,6 +35,7 @@ COLUMNS = [
     ('ghost_human_m2', 'Ghost human [m2]'),
     ('ghost_temporary_m2', 'Ghost temp. [m2]'),
     ('ghost_other_m2', 'Ghost other [m2]'),
+    ('baseline', 'Baseline'),
 ]
 
 
@@ -84,6 +85,7 @@ def collect_row(run_dir: str) -> Optional[Dict[str, object]]:
         'ghost_human_m2': ghost.get('ghost_human_area_m2'),
         'ghost_temporary_m2': ghost.get('ghost_temporary_area_m2'),
         'ghost_other_m2': ghost.get('ghost_other_area_m2'),
+        'baseline': info.get('baseline') or '',
     }
 
 

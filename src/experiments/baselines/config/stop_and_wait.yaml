@@ -1,0 +1,26 @@
+# Reactive stop-and-wait baseline (issue #56). Footprint and LiDAR mount must match the safety
+# layer (src/safety_control/safety_layer/config/safety_layer.yaml); the hold topic must be the
+# safety layer's hold_topic. tests/experiments/baselines/test_baselines.py checks both.
+stop_and_wait:
+  ros__parameters:
+    scan_topic: "/scan"
+    cmd_topic: "cmd_vel_nav"              # Nav2 controller output (before smoothing)
+    hold_topic: "/navigation/yield"       # safety layer hold input (use_hold: true)
+    state_topic: "/baselines/stop_and_wait/state"
+    publish_rate: 10.0                    # Hz; must be faster than 1 / hold_timeout
+    cmd_timeout: 0.5                      # s; older commands count as "not driving"
+
+    stop_distance: 0.8        # m beyond the footprint edge -> halt (any return: person or object)
+    resume_distance: 1.0      # m that must be clear before waiting starts (hysteresis)
+    lateral_margin: 0.10      # m added to the footprint half width
+    wait_s: 2.0               # s the zone must stay clear before driving again
+    max_wait_s: 20.0          # s of continuous holding before the planner may try a detour
+    bypass_s: 5.0             # s the rule steps aside for that detour
+    min_linear: 0.02          # m/s; slower commands = turning on the spot, never held
+
+    footprint_front_x: 0.29
+    footprint_rear_x: -0.27
+    footprint_half_width: 0.27
+    laser_x: 0.15
+    laser_y: 0.0
+    laser_yaw: 0.0
