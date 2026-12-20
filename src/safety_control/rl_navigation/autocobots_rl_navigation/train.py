@@ -49,15 +49,16 @@ def _export_sb3_actor(model, obs_dim: int, onnx_path: Path, ts_path: Path) -> No
     dummy = torch.zeros((1, obs_dim), dtype=torch.float32)
 
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.onnx.export(
-        actor,
-        dummy,
-        str(onnx_path),
+    export_kwargs = dict(
         input_names=['obs'],
         output_names=['action'],
         dynamic_axes={'obs': {0: 'batch'}, 'action': {0: 'batch'}},
         opset_version=17,
     )
+    try:
+        torch.onnx.export(actor, dummy, str(onnx_path), dynamo=False, **export_kwargs)
+    except TypeError:
+        torch.onnx.export(actor, dummy, str(onnx_path), **export_kwargs)
 
     ts_path.parent.mkdir(parents=True, exist_ok=True)
     traced = torch.jit.trace(actor, dummy)

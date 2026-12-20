@@ -129,7 +129,14 @@ def test_sb3_ppo_converges_on_multi_layout_and_exports(tmp_path: Path) -> None:
 
 
 def test_rl_node_complies_with_adr002(repo_root: str) -> None:
+    import ast
     node_src = (
         Path(repo_root) / 'src/safety_control/rl_navigation/autocobots_rl_navigation/node.py'
     ).read_text(encoding='utf-8')
-    assert '/ground_truth' not in node_src
+    tree = ast.parse(node_src)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            # Ignore module docstring
+            if node is tree.body[0].value:
+                continue
+            assert 'ground_truth' not in node.value
