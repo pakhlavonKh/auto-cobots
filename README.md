@@ -211,6 +211,16 @@ Runs headless simulation + SLAM localization + Nav2 + scripted `nav_route` + `sl
 bash scripts/nav_smoke_test.sh
 ```
 
+### 4. Navigation Baselines (static map, reactive stop-and-wait)
+
+```bash
+ros2 launch autocobots_runner navigation_demo.launch.py scenario:=fallen_box drive:=true baseline:=stop_and_wait
+SCENARIO=crossing_person NAV_BASELINE=static_map bash scripts/nav_smoke_test.sh
+bash scripts/baseline_eval.sh        # static_map + stop_and_wait over the six warehouse scenarios
+```
+
+Details: [doc/architecture/milestone-9-baselines.md](doc/architecture/milestone-9-baselines.md)
+
 ---
 
 ## 👥 Milestone 3 — Dynamic Environment, RGB-D/IMU Sensors & Shared Contracts

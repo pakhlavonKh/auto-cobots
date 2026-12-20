@@ -35,6 +35,7 @@ COLUMNS = [
     ('ghost_human_m2', 'Ghost human [m2]'),
     ('ghost_temporary_m2', 'Ghost temp. [m2]'),
     ('ghost_other_m2', 'Ghost other [m2]'),
+    ('baseline', 'Baseline'),
 ]
 
 
@@ -84,6 +85,7 @@ def collect_row(run_dir: str) -> Optional[Dict[str, object]]:
         'ghost_human_m2': ghost.get('ghost_human_area_m2'),
         'ghost_temporary_m2': ghost.get('ghost_temporary_area_m2'),
         'ghost_other_m2': ghost.get('ghost_other_area_m2'),
+        'baseline': info.get('baseline') or '',
     }
 
 
@@ -117,6 +119,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('root_dir')
     parser.add_argument('--out-prefix', default=None)
+    parser.add_argument('--title', default='Milestone 3 - dynamic degradation baseline',
+                        help='heading of summary.md')
     args = parser.parse_args(argv)
     if not os.path.isdir(args.root_dir):
         print(f'[summarize_baseline] not a directory: {args.root_dir}', file=sys.stderr)
@@ -132,7 +136,7 @@ def main(argv=None) -> int:
         w.writerows(rows)
     md = to_markdown(rows)
     with open(prefix + '.md', 'w', encoding='utf-8') as f:
-        f.write('# Milestone 3 - dynamic degradation baseline\n\n' + md + '\n')
+        f.write(f'# {args.title}\n\n' + md + '\n')
     print(md)
     return 0
 

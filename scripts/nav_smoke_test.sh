@@ -17,6 +17,8 @@
 #   NAV_GATE_METRICS=1|0      fail on ATE/RPE thresholds (default 1; the degradation baseline uses 0)
 #   NAV_OUT_DIR=<dir>         output directory (default data/results/nav_smoke/<timestamp>)
 #   NAV_HUMAN_AWARE=1         human-aware navigation (issue #48; perception, risk, yield, social costmap)
+#   NAV_BASELINE=<name>       navigation baseline (issue #56): static_map | stop_and_wait | autocobots;
+#                             fixes the localizer and the subsystem switches (overrides the variables above)
 #
 # Outputs: $NAV_OUT_DIR (git-ignored). Exit 0 = all checks passed.
 set -uo pipefail
@@ -44,6 +46,12 @@ GATE_METRICS="${NAV_GATE_METRICS:-1}"
 SCENARIO="${SCENARIO:-}"
 [ "$SCENARIO" = "none" ] && SCENARIO=""
 LOCALIZER="${NAV_LOCALIZER:-slam_toolbox}"
+BASELINE="${NAV_BASELINE:-}"
+if [ -n "$BASELINE" ]; then
+    BASELINE_ARGS="$(ros2 run autocobots_baselines baseline_info "$BASELINE")" || {
+        echo "[nav_smoke] FAIL: unknown NAV_BASELINE=$BASELINE"; exit 1; }
+    LOCALIZER="$(printf '%s\n' "$BASELINE_ARGS" | sed -n 's/^localizer:=//p')"
+fi
 SLAM_MODE="${SLAM_MODE:-baseline}"
 ENABLE_EKF="${ENABLE_EKF:-false}"
 
@@ -63,6 +71,8 @@ LAUNCH_EXTRA=()
 [ -n "$SCENARIO" ] && LAUNCH_EXTRA+=("scenario:=$SCENARIO")
 # NAV_HUMAN_AWARE=1: human-aware navigation (issue #48)
 [ "${NAV_HUMAN_AWARE:-0}" = "1" ] && LAUNCH_EXTRA+=("human_aware:=true")
+# NAV_BASELINE: navigation_demo applies the baseline's arguments itself (issue #56)
+[ -n "$BASELINE" ] && LAUNCH_EXTRA+=("baseline:=$BASELINE")
 POSEGRAPH="${POSEGRAPH:-}"
 if [ "$LOCALIZER" = "slam_toolbox" ]; then
     if [ -z "$POSEGRAPH" ]; then
@@ -111,6 +121,7 @@ fi
 
 echo "[nav_smoke] output:    $OUT"
 echo "[nav_smoke] scenario:  ${SCENARIO:-none}"
+[ -n "$BASELINE" ] && echo "[nav_smoke] baseline:  $BASELINE"
 echo "[nav_smoke] localizer: $LOCALIZER (slam_mode=$SLAM_MODE, enable_ekf=$ENABLE_EKF) ${POSEGRAPH:+(posegraph: $POSEGRAPH)}"
 # setsid: the launch gets its own process group so that every node it started
 # (including orphans) can be stopped together at the end.
@@ -208,6 +219,7 @@ import json, sys
 json.dump({
     'scenario': '${SCENARIO:-none}',
     'localizer': '$LOCALIZER',
+    'baseline': '${BASELINE:-}',
     'posegraph': '${POSEGRAPH}',
     'slice_ok': $([ "$SLICE_OK" = 0 ] && echo True || echo False),
     'route_ok': $([ "$ROUTE_OK" = 0 ] && echo True || echo False),

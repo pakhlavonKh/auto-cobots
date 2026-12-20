@@ -311,9 +311,12 @@ def test_navigation_demo_human_aware_wiring(repo_root):
     src = open(os.path.join(repo_root, 'src/experiments/runner/launch/'
                             'navigation_demo.launch.py')).read()
     for needle in ("'human_aware'", 'cv_predictor.launch.py', 'risk_estimator.launch.py',
-                   'behavior_profiles.launch.py', 'human_aware.launch.py', "'with_sim': 'false'",
-                   "'use_hold': LaunchConfiguration('human_aware')"):
+                   'behavior_profiles.launch.py', 'human_aware.launch.py', "'with_sim': 'false'"):
         assert needle in src, needle
+    # the hold input follows human_aware (or the stop-and-wait baseline, #56)
+    hold = src[src.index("'use_hold': PythonExpression"):]
+    hold = hold[:hold.index('}.items()')]
+    assert "LaunchConfiguration('human_aware')" in hold
     smoke = open(os.path.join(repo_root, 'scripts/nav_smoke_test.sh')).read()
     assert 'NAV_HUMAN_AWARE' in smoke and 'human_aware:=true' in smoke
     assert os.access(os.path.join(repo_root, 'scripts/human_aware_eval.sh'), os.X_OK)
