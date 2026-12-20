@@ -38,7 +38,8 @@ services:
     # start the services with address 0.0.0.0, e.g. scripts/control_center.sh --docker.
     ports:
       - "127.0.0.1:9090:9090"   # rosbridge WebSocket
-      - "127.0.0.1:8000:8000"   # backend REST API
+      - "127.0.0.1:8000:8000"   # backend REST API + built operator UI
+      - "127.0.0.1:5173:5173"   # UI dev server (npm run dev -- --host 0.0.0.0)
     shm_size: 1gb
 
 volumes:
