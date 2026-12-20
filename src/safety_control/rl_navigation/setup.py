@@ -25,6 +25,7 @@ setup(
         'console_scripts': [
             'rl_navigation = autocobots_rl_navigation.node:main',
             'train_rl_nav = autocobots_rl_navigation.train:main',
+            'benchmark_rl_nav = autocobots_rl_navigation.benchmark:main',
         ],
     },
 )
