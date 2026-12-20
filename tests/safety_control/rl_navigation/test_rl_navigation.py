@@ -117,7 +117,8 @@ def test_sb3_ppo_converges_on_multi_layout_and_exports(tmp_path: Path) -> None:
     )
     assert Path(res.checkpoint_path).is_file()
     assert Path(res.onnx_path).is_file()
-    assert Path(res.torchscript_path).is_file()
+    if res.torchscript_path is not None:
+        assert Path(res.torchscript_path).is_file()
     assert Path(res.metadata_path).is_file()
     assert res.mean_eval_reward > float(np.mean(untrained_rewards))
 

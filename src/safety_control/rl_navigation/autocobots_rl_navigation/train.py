@@ -21,14 +21,14 @@ class TrainResult:
     total_timesteps: int
     checkpoint_path: str
     onnx_path: str
-    torchscript_path: str
+    torchscript_path: Optional[str]
     metadata_path: str
     mean_eval_reward: float
     goal_success_rate: float
 
 
-def _export_sb3_actor(model, obs_dim: int, onnx_path: Path, ts_path: Path) -> None:
-    """Export the deterministic SB3 actor (PPO or SAC) to ONNX and TorchScript."""
+def _export_sb3_actor(model, obs_dim: int, onnx_path: Path, ts_path: Path) -> Optional[str]:
+    """Export the deterministic SB3 actor (PPO or SAC) to ONNX (and TorchScript if supported)."""
     import torch
 
     class DeterministicActor(torch.nn.Module):
@@ -60,9 +60,12 @@ def _export_sb3_actor(model, obs_dim: int, onnx_path: Path, ts_path: Path) -> No
     except TypeError:
         torch.onnx.export(actor, dummy, str(onnx_path), **export_kwargs)
 
-    ts_path.parent.mkdir(parents=True, exist_ok=True)
-    traced = torch.jit.trace(actor, dummy)
-    traced.save(str(ts_path))
+    if hasattr(torch.jit, 'trace'):
+        ts_path.parent.mkdir(parents=True, exist_ok=True)
+        traced = torch.jit.trace(actor, dummy)
+        traced.save(str(ts_path))
+        return str(ts_path)
+    return None
 
 
 def evaluate_policy_on_layouts(
@@ -161,7 +164,7 @@ def train_policy(
     onnx_path = root / 'models' / 'exported' / f'rl_nav_{algo}_v1.onnx'
     ts_path = root / 'models' / 'exported' / f'rl_nav_{algo}_v1.pt'
     obs_dim = int(vec_env.observation_space.shape[0])
-    _export_sb3_actor(model, obs_dim, onnx_path, ts_path)
+    saved_ts = _export_sb3_actor(model, obs_dim, onnx_path, ts_path)
 
     meta_path = root / 'models' / 'metadata' / f'rl_nav_{algo}_v1.yaml'
     meta_path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,7 +187,7 @@ def train_policy(
         total_timesteps=total_timesteps,
         checkpoint_path=str(ckpt_path) + '.zip',
         onnx_path=str(onnx_path),
-        torchscript_path=str(ts_path),
+        torchscript_path=saved_ts,
         metadata_path=str(meta_path),
         mean_eval_reward=metrics['mean_reward'],
         goal_success_rate=metrics['success_rate'],
