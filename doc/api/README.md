@@ -119,6 +119,22 @@ Replay event format (one JSON object per line):
 - **Live data** (`--ros`): `/safety/explanations` (every message) and `/safety/risk` (throttled to 2 Hz, except that HIGH and CRITICAL are always kept) are stored under a `live/<date_time>` run.
 - **Database**: `data/control_center/control_center.db` (SQLite, git-ignored).
 
-## Tests
+## Tests and verification (#55)
 
-`tests/control_center/` checks the allowlists statically. It also tests the store, importer and replay, and tests the REST API with a fake ROS gateway (it needs `fastapi` and `httpx`; otherwise the API tests are skipped). The tests have been checked with both FastAPI 0.101 / pydantic 1 (Ubuntu 24.04 apt) and current FastAPI / pydantic 2.
+| Level | What | Where | Runs in CI |
+|---|---|---|---|
+| Static | rosbridge allowlist: YAML matches `allowlist.py`; UI topics allowed; `/cmd_vel*`, `/clock` and `/ground_truth/*` blocked; globs never empty | `tests/control_center/test_bridge.py` | ✓ |
+| Unit | store, importer (NaN, torn JSONL), replay ordering, REST endpoints, token rules, audit log, UI static serving | `tests/control_center/test_backend.py` | ✓ |
+| Integration (HTTP) | real uvicorn server: UI and API on one port, dashboard flow, paced replay, live ingest while reading | `tests/control_center/test_e2e_http.py` | ✓ |
+| Integration (ROS) | `RosGateway` against a fake safety stack: e-stop topic, reset and profile services (including missing services), explanation and risk ingest with throttling | `tests/control_center/test_ros_gateway.py` | ✓ (after colcon build) |
+| UI unit / component | TF chains, map maths, parsers, replay timeline, live reducer, map drawing, controls, panels, App flows | `src/control_center/frontend/src/**/*.test.*` (`npm test`, vitest) | ✓ (`frontend` job) |
+| Browser end-to-end | built UI in headless Chromium against the real backend: e-stop press and release, import, replay, incident jump | `tests/control_center/test_ui_browser.py` | optional, skipped without Playwright |
+| System smoke | bridge + backend + UI against ROS 2 on an isolated domain: health, import, replay, UI, e-stop reaches `/safety/estop`, token rules, audit log, live explanations stored, roslib client receives topics through rosbridge, `/cmd_vel` from a rosbridge client blocked | `scripts/control_center_smoke.sh` (`--no-ros` for the HTTP part) | manual |
+
+```bash
+./scripts/test.sh -k control_center                 # Python tests
+(cd src/control_center/frontend && npm test)         # UI tests
+./scripts/control_center_smoke.sh                    # full system smoke (built + sourced workspace)
+```
+
+The smoke test uses ports 18000 and 19090, a random `ROS_DOMAIN_ID` between 60 and 99, and a temporary database, so it can run next to a simulation. Each check prints PASS, FAIL or SKIP. When a check fails, the logs are kept and their path is printed.
