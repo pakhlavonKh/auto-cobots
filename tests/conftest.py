@@ -24,6 +24,7 @@ for pkg_dir in ('src/experiments/runner', 'src/experiments/metrics',
                 'src/safety_control/behavior_profiles',
                 'src/safety_control/safety_layer', 'src/safety_control/explanations',
                 'src/safety_control/human_aware',
+                'src/safety_control/rl_navigation',
                 'src/control_center/bridge', 'src/control_center/backend'):
     path = os.path.join(REPO_ROOT, pkg_dir)
     if path not in sys.path:

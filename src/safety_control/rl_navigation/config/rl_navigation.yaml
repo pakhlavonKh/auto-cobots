@@ -1,0 +1,15 @@
+# RL navigation controller parameters (AC-50).
+# Publishes to cmd_vel_nav so every command passes through safety_layer (#47).
+rl_navigation:
+  ros__parameters:
+    model_path: ""
+    cmd_vel_out_topic: "cmd_vel_nav"
+    scan_topic: "/scan"
+    odom_topic: "/odom"
+    tracks_topic: "/perception/classified_persons"
+    goal_topic: "/goal_pose"
+    control_rate_hz: 10.0
+    goal_tolerance: 0.40
+    num_beams: 36
+    max_tracks: 3
+    use_local_envelope: true
