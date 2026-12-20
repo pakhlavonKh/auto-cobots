@@ -4,6 +4,7 @@ Subscribes:  /safety/state (std_msgs/String, from the safety layer #47)
              /safety/risk (RiskAssessment, #45)              optional, dropped when stale
              /perception/classified_persons (TrackedPersonArray, #33) for the dominant role
              /safety/active_profile (std_msgs/String, #46)
+             /navigation/human_aware_state (std_msgs/String, #48)   optional, dropped when stale
 Publishes:   /safety/explanations (SafetyExplanation, transient local) whenever the decision
              (action, reason code, speed cap, related track) changes, plus every
              republish_period seconds while it stays the same (0 = only on change).
@@ -24,7 +25,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
 
 from .explainer import (CONTINUE, ExplainerConfig, ProfileInfo, RiskInfo, explain,
-                        load_profiles, text_line)
+                        load_profiles, parse_nav_state, profile_name_from, text_line)
 
 
 def _default_profiles_file() -> str:
@@ -43,6 +44,7 @@ class ExplanationNode(Node):
             'state_topic': '/safety/state', 'risk_topic': '/safety/risk',
             'tracks_topic': '/perception/classified_persons',
             'profile_topic': '/safety/active_profile', 'output_topic': '/safety/explanations',
+            'nav_state_topic': '/navigation/human_aware_state', 'nav_state_timeout': 0.5,
             'profiles_file': '', 'default_profile': 'default',
             'risk_timeout': 0.5, 'tracks_timeout': 1.0, 'ttc_warn_s': 3.0,
             'risk_level_speed': [100.0, 100.0, 0.5, 0.25], 'risk_stop_level': 4,
@@ -61,6 +63,8 @@ class ExplanationNode(Node):
         self.risk_t = None
         self.roles = {}
         self.roles_t = None
+        self.nav_text = None
+        self.nav_t = None
         self.last = None
         self.last_pub_t = None
         self.log_fh = None
@@ -75,6 +79,7 @@ class ExplanationNode(Node):
         self.create_subscription(String, p['profile_topic'], self._on_profile, latched)
         self.create_subscription(RiskAssessment, p['risk_topic'], self._on_risk, 10)
         self.create_subscription(TrackedPersonArray, p['tracks_topic'], self._on_tracks, 10)
+        self.create_subscription(String, p['nav_state_topic'], self._on_nav, latched)
         self.create_timer(1.0 / max(p['eval_rate'], 1.0), self._tick)
         self.get_logger().info(
             f"explaining {p['state_topic']} -> {p['output_topic']} "
@@ -88,7 +93,8 @@ class ExplanationNode(Node):
         self._tick()                      # react to a state change at once
 
     def _on_profile(self, msg: String):
-        self.profile_name = msg.data.strip() or self.profile_name
+        # behavior_profiles (#46) publishes JSON {"active_profile": name, ...}
+        self.profile_name = profile_name_from(msg.data) or self.profile_name
 
     def _on_risk(self, msg: RiskAssessment):
         self.risk = RiskInfo(
@@ -97,6 +103,10 @@ class ExplanationNode(Node):
             min_distance_m=float(msg.min_distance_m) if msg.min_distance_m >= 0 else float('inf'),
             ttc_s=float(msg.time_to_collision_s))
         self.risk_t = self._now()
+
+    def _on_nav(self, msg: String):
+        self.nav_text = msg.data
+        self.nav_t = self._now()
 
     def _on_tracks(self, msg: TrackedPersonArray):
         self.roles = {int(t.track_id): int(t.role.role) for t in msg.tracks}
@@ -113,7 +123,9 @@ class ExplanationNode(Node):
                 and t - self.roles_t <= self.p['tracks_timeout']:
             role = self.roles.get(risk.dominant_track)
         profile = self.profiles.get(self.profile_name, ProfileInfo(self.profile_name))
-        e = explain(self.state_text, risk, role, profile, self.cfg)
+        nav = parse_nav_state(self.nav_text) if self.nav_t is not None and \
+            t - self.nav_t <= self.p['nav_state_timeout'] else None
+        e = explain(self.state_text, risk, role, profile, self.cfg, nav)
 
         changed = self.last is None or e.key != self.last.key
         period = self.p['republish_period']

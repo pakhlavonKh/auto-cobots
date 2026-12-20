@@ -1,0 +1,76 @@
+[nav_smoke] output:    /home/zerda/auto-cobots/data/results/human_aware/20261219_144751/dynamic_warehouse__slam_toolbox
+[nav_smoke] scenario:  dynamic_warehouse
+[nav_smoke] localizer: slam_toolbox (slam_mode=baseline, enable_ekf=false) (posegraph: /home/zerda/auto-cobots/data/results/smoke/20261219_131609/smoke_20261219_131945/posegraph)
+[nav_smoke] warming up for 35s
+[INFO] [1797681125.931901094] [slice_check]: Sampling for 10.0 s ...
+[PASS] topic /clock: 3928 msgs in 10.0s = 392.79 Hz (min 10.00 Hz)
+[PASS] topic /scan: 62 msgs in 10.0s = 6.20 Hz (min 3.00 Hz)
+[PASS] topic /odom: 180 msgs in 10.0s = 18.00 Hz (min 8.00 Hz)
+[PASS] topic /tf: 761 msgs in 10.0s = 76.10 Hz (min 8.00 Hz)
+[PASS] topic /joint_states: 3921 msgs in 10.0s = 392.09 Hz (min 3.00 Hz)
+[PASS] topic /map: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /global_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /local_costmap/costmap: present, type nav_msgs/msg/OccupancyGrid
+[PASS] topic /cmd_vel_monitored: present, type geometry_msgs/msg/Twist
+[PASS] topic /cmd_vel: present, type geometry_msgs/msg/Twist
+[PASS] topic /safety/state: present, type std_msgs/msg/String
+[PASS] topic /robot_description: present, type std_msgs/msg/String
+[PASS] topic /imu: 612 msgs in 10.0s = 61.20 Hz (min 20.00 Hz)
+[PASS] topic /camera/color/image_raw: 34 msgs in 10.0s = 3.40 Hz (min 2.00 Hz)
+[PASS] topic /camera/depth/image_raw: 31 msgs in 10.0s = 3.10 Hz (min 2.00 Hz)
+[PASS] topic /camera/camera_info: 61 msgs in 10.0s = 6.10 Hz (min 2.00 Hz)
+[PASS] topic /ground_truth/odom: 179 msgs in 10.0s = 17.90 Hz (min 8.00 Hz)
+[PASS] topic /ground_truth/humans: 137 msgs in 10.0s = 13.70 Hz (min 5.00 Hz)
+[PASS] topic /ground_truth/scenario_events: present, type autocobots_interfaces/msg/ScenarioEvent
+[PASS] tf map -> odom: ok
+[PASS] tf odom -> base_link: ok
+[PASS] tf base_link -> laser: ok
+[PASS] tf map -> laser: ok
+[PASS] tf base_link -> camera_optical_frame: ok
+[PASS] tf base_link -> imu_link: ok
+RESULT: PASS (25/25 checks passed)
+[INFO] [1797681135.943414242] [slice_check]: Report written to /home/zerda/auto-cobots/data/results/human_aware/20261219_144751/dynamic_warehouse__slam_toolbox/slice_check.json
+[nav_smoke] waiting up to 600s for Nav2 route to finish
+[nav_route-28] [INFO] [1797681102.343163533] [nav_route]: -> Nav goal 1/4 (east_south_middle): (12.00, 0.00, yaw=1.57)
+[nav_route-28] [INFO] [1797681166.958113034] [nav_route]: Reached Nav goal 1/4 (east_south_middle)
+[nav_route-28] [INFO] [1797681167.467203709] [nav_route]: -> Nav goal 2/4 (east_north_middle): (12.00, 2.60, yaw=3.14)
+[nav_route-28] [INFO] [1797681187.186120053] [nav_route]: Reached Nav goal 2/4 (east_north_middle)
+[nav_route-28] [INFO] [1797681187.687764312] [nav_route]: -> Nav goal 3/4 (west_north_middle): (0.50, 2.60, yaw=-1.57)
+[nav_route-28] [INFO] [1797681251.551319478] [nav_route]: Reached Nav goal 3/4 (west_north_middle)
+[nav_route-28] [INFO] [1797681252.058373847] [nav_route]: -> Nav goal 4/4 (start_home): (0.00, 0.00, yaw=0.00)
+[nav_route-28] [INFO] [1797681265.772753314] [nav_route]: Reached Nav goal 4/4 (start_home)
+[nav_route-28] [INFO] [1797681265.775481855] [nav_route]: Nav route complete.
+[nav_smoke] shutting down launch
+Run directory: /home/zerda/auto-cobots/data/results/human_aware/20261219_144751/dynamic_warehouse__slam_toolbox/metrics (GT samples: 3295)
+
+[slam_pose] matched=2143 gt_length=31.55 m duration=112.0 s
+  ATE (SE2 aligned):     rmse=0.0055 m, mean=0.0048 m, max=0.0159 m, yaw_rmse=0.0015 rad
+  ATE (initial aligned): rmse=0.0077 m, mean=0.0062 m, max=0.0218 m, yaw_rmse=0.0015 rad
+  RPE (dt=1.0s):       rmse=0.0035 m, drift=0.0034 m/s, yaw_rmse=0.0012 rad
+  RPE (ds=1.0m):       rmse=0.0051 m, drift=0.50 %, yaw_rmse=0.0015 rad
+
+[odom] matched=3295 gt_length=31.55 m duration=112.0 s
+  ATE (SE2 aligned):     rmse=0.0002 m, mean=0.0002 m, max=0.0004 m, yaw_rmse=0.0000 rad
+  ATE (initial aligned): rmse=0.0003 m, mean=0.0002 m, max=0.0006 m, yaw_rmse=0.0000 rad
+  RPE (dt=1.0s):       rmse=0.0000 m, drift=0.0000 m/s, yaw_rmse=0.0000 rad
+  RPE (ds=1.0m):       rmse=0.0001 m, drift=0.01 %, yaw_rmse=0.0000 rad
+
+[safety] human-robot separation (ground truth)
+  all      samples=3992 min_clearance=-0.220 m violation=6.6 s (3 episodes) contact=0.8 s (1) v_robot_max=0.00 m/s
+  child    margin=1.00 m samples=998 min_clearance=2.058 m violation=0.0 s (0 episodes) contact=0.0 s (0) v_robot_max=0.00 m/s
+  visitor  margin=0.70 m samples=998 min_clearance=0.013 m violation=4.9 s (2 episodes) contact=0.0 s (0) v_robot_max=0.00 m/s
+  worker   margin=0.50 m samples=1996 min_clearance=-0.220 m violation=1.7 s (1 episodes) contact=0.8 s (1) v_robot_max=0.00 m/s
+
+[prediction:constant_velocity] trajectories=141 points=2256 ADE=5.2392 m  FDE=5.5077 m  NLL=202.534
+  coverage: 68%=4.9%  95%=9.5%
+  minADE/minFDE: k=1: 5.2392/5.5077 m  k=3: 5.2392/5.5077 m  k=5: 5.2392/5.5077 m
+
+[events] 7 scenario event(s): child_staging_walk:start@1.2s, worker_crossing_west_walk:start@1.2s, worker_south_aisle_walk:start@5.0s, visitor_crossing_east_walk:start@10.0s, box_falls:start@15.0s, aisle_bc_blocked:start@30.0s, aisle_bc_blocked:end@75.0s
+[map_ghosting] occupied=4151 explained=4151 ghost=0 (0.0 %, 0.00 m^2)
+  human=0.00 m^2  temporary=0.00 m^2  other=0.00 m^2
+  cells on changed objects: fallen_box=3, pallet_cart=67
+
+[nav_smoke] scenario:    dynamic_warehouse (localizer: slam_toolbox)
+[nav_smoke] slice_check: PASS
+[nav_smoke] nav_route:   PASS (4/4 goals)
+[nav_smoke] metrics:     PASS

@@ -1,0 +1,3 @@
+run_dir,scenario,localizer,route,goals_reached,duration_s,slam_ate_rmse_m,slam_rpe_rmse_m,slam_drift_pct,odom_ate_rmse_m,min_clearance_m,violation_time_s,violation_episodes,contact_time_s,v_in_violation_mps,ghost_area_m2,ghost_human_m2,ghost_temporary_m2,ghost_other_m2
+crossing_person__slam_toolbox,crossing_person,slam_toolbox,PASS,4/4,109.00399999999999,0.005554877013286666,0.004535551276852003,0.5437560096829054,5.566503099834547e-05,-0.08057742077104127,6.215000000000003,3,0.6940000000000026,0.12076427811609657,0.0,0.0,0.0,0.0
+dynamic_warehouse__slam_toolbox,dynamic_warehouse,slam_toolbox,PASS,4/4,111.996,0.005549800428754099,0.0035129938038862218,0.5024594182667578,0.00019252613554353301,-0.22,6.57500000000001,3,0.7939999999999969,0.00380880005670726,0.0,0.0,0.0,0.0

@@ -83,6 +83,10 @@ def generate_launch_description():
             description='Publish /safety/explanations for every safety decision (#49)',
         ),
         DeclareLaunchArgument(
+            'use_hold', default_value='false',
+            description='Safety layer holds on /navigation/yield (human-aware nav, #48)',
+        ),
+        DeclareLaunchArgument(
             'use_risk', default_value='false',
             description='Safety layer caps/stops on /safety/risk (needs the risk node, #45)',
         ),
@@ -189,7 +193,8 @@ def generate_launch_description():
                 # entries of the YAML, so the flags are rewritten into the YAML itself.
                 parameters=[ParameterFile(RewrittenYaml(
                     source_file=LaunchConfiguration('safety_params_file'),
-                    param_rewrites={'use_risk': LaunchConfiguration('use_risk')},
+                    param_rewrites={'use_risk': LaunchConfiguration('use_risk'),
+                                    'use_hold': LaunchConfiguration('use_hold')},
                     convert_types=True), allow_substs=True)],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings,

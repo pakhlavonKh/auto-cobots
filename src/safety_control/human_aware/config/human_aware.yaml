@@ -1,0 +1,30 @@
+# Human-aware adaptive navigation (issue #48). Role margins, speeds and reaction distances
+# come from the active behavior profile (#46, autocobots_behavior_profiles).
+human_aware_navigation:
+  ros__parameters:
+    tracks_topic: "/perception/classified_persons"
+    predictions_topic: "/prediction/trajectories"
+    profile_topic: "/safety/active_profile"
+    speed_limit_topic: "/speed_limit"          # Nav2 controller_server default
+    yield_topic: "/navigation/yield"           # = safety_layer.yaml hold_topic
+    state_topic: "/navigation/human_aware_state"
+    odom_frame: "odom"
+    base_frame: "base_link"
+    profiles_file: ""                          # "" = behavior_profiles package config
+    default_profile: "default"
+    rate_hz: 10.0
+    tracks_timeout: 0.5                        # s, older tracks are ignored
+    predictions_timeout: 0.5
+    min_existence: 0.3                         # tracks below this confidence are ignored
+    odom_topic: "/odom"                        # robot speed for the path-conflict check
+    k_sigma: 1.0                               # margin += k * position std (capped 0.5 m)
+    v_creep: 0.08                              # m/s, slowest non-zero speed cap
+    horizon_s: 3.0                             # s, look-ahead of the speed candidates
+    escape_speed: 0.5                          # m/s, max speed kept to clear a person's path
+    release_time: 1.0                          # s clear before a yield is released
+    social_layer: true                         # publish /social/* clouds for the costmap
+    margin_scale: 0.5                          # lethal disk = body + 0.5 * role margin
+    robot_keepout: 0.45                        # m, never mark next to the robot
+    plan_topic: "/plan"                        # Nav2 global plan; its end point = goal
+    goal_keepout: 0.8                          # m, never mark next to the goal (else the
+                                               #   planner fails when a person passes it)
