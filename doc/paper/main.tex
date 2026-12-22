@@ -1,0 +1,44 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\title{AutoCobots: Human-Aware Dynamic SLAM and Deterministic Safety Enforcement for Collaborative Warehouse Robots}
+
+\author{\IEEEauthorblockN{AutoCobots Graduation Team}
+\IEEEauthorblockA{Department of Software Engineering, Ankara Bilim University\\
+Ankara, T\"urkiye}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present AutoCobots, a ROS~2 Jazzy and Gazebo Sim framework combining human-aware dynamic SLAM, role-conditioned risk estimation, and a deterministic safety layer for collaborative warehouse robots. Across a 3-seed benchmark (30 episodes per planner), \texttt{risk\_aware\_nav2} maintains zero collisions while reducing safety-margin violations from $0.0083 \pm 0.0034$ (\texttt{static\_nav2}) and $0.0079 \pm 0.0034$ (\texttt{astar}) down to $0.0044 \pm 0.0017$.
+\end{abstract}
+
+\section{Introduction}
+Autonomous mobile robots operating in shared warehouses must maintain accurate maps despite moving people while enforcing strict, auditable safety bounds aligned with ISO~10218-1/2, ISO/TS~15066, and ISO~3691-4.
+
+\section{System Architecture}
+AutoCobots isolates learned perception and planning from actuation through \texttt{autocobots\_safety\_layer}, which runs at 20\,Hz on \texttt{/cmd\_vel} using only onboard \texttt{/scan}, operator E-stop, and optional risk assessments.
+
+\section{Multi-Seed Ablation Results}
+\begin{table}[h]
+\centering
+\caption{Multi-seed benchmark summary (3 seeds, 30 episodes/planner).}
+\begin{tabular}{lcccc}
+\toprule
+Planner & Coll. & Margin Viol. & Dist [m] & Energy [Wh] \\
+\midrule
+\texttt{astar}           & 0.000 $\pm$ 0.000 & 0.0079 $\pm$ 0.0034 & 6.68 $\pm$ 0.07 & 0.339 $\pm$ 0.000 \\
+\texttt{static\_nav2}    & 0.000 $\pm$ 0.000 & 0.0083 $\pm$ 0.0034 & 6.65 $\pm$ 0.08 & 0.339 $\pm$ 0.001 \\
+\texttt{risk\_aware\_nav2} & 0.000 $\pm$ 0.000 & \textbf{0.0044 $\pm$ 0.0017} & 5.46 $\pm$ 0.48 & 0.312 $\pm$ 0.011 \\
+\texttt{sb3\_rl}         & 0.300 $\pm$ 0.265 & 0.0853 $\pm$ 0.0525 & 4.21 $\pm$ 0.29 & 0.168 $\pm$ 0.035 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+Deterministic safety enforcement paired with conservative \texttt{UNKNOWN} role fallback (1.0\,m margin) and risk-aware planning improves human-safety margins without relying on ground-truth simulation topics.
+
+\end{document}
