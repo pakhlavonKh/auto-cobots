@@ -12,7 +12,7 @@ from autocobots_explanations.explainer import (
     ExplainerConfig, ProfileInfo, RiskInfo, explain, parse_state, text_line)
 
 PROFILE = ProfileInfo('default', {'worker': (0.55, 1.5), 'visitor': (0.40, 2.0),
-                                  'child': (0.28, 2.5), 'unknown': (0.30, 2.5)})
+                                  'child': (0.28, 2.5), 'unknown': (0.28, 2.5)})
 
 
 def _risk(level=3, score=0.7, track=12, dist=1.2, ttc=-1.0):

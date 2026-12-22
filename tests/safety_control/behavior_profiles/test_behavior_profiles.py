@@ -52,3 +52,30 @@ def test_live_profile_switching_and_invalid_profile_rejection(repo_root: str) ->
     payload = mgr.to_dict()
     assert payload['active_profile'] == 'child_zone'
     assert 'child' in payload['roles']
+
+
+@pytest.mark.parametrize('rel', ['config/behavior_profiles.yaml',
+                                 'src/safety_control/behavior_profiles/config/behavior_profiles.yaml'])
+def test_unknown_is_the_most_protective_role_in_every_profile(repo_root: str, rel: str) -> None:
+    """#59 F1: a person whose role is uncertain gets the widest margin, the longest reaction
+    distance and the lowest speed of all roles, in every profile."""
+    import yaml
+    profiles = yaml.safe_load((Path(repo_root) / rel).read_text())['profiles']
+    for name, profile in profiles.items():
+        roles = profile['roles']
+        unknown = roles['unknown']
+        assert unknown['max_speed_mps'] == min(r['max_speed_mps'] for r in roles.values()), name
+        assert unknown['safety_margin_m'] == max(r['safety_margin_m'] for r in roles.values()), name
+        assert unknown['reaction_distance_m'] == max(r['reaction_distance_m']
+                                                     for r in roles.values()), name
+
+
+def test_human_aware_defaults_match_the_default_profile(repo_root: str) -> None:
+    import yaml
+    from autocobots_human_aware.policy import DEFAULT_ROLES
+    roles = yaml.safe_load((Path(repo_root) / 'config/behavior_profiles.yaml').read_text())[
+        'profiles']['default']['roles']
+    for role, rule in DEFAULT_ROLES.items():
+        assert (rule.margin_m, rule.max_speed_mps, rule.reaction_m) == (
+            roles[role]['safety_margin_m'], roles[role]['max_speed_mps'],
+            roles[role]['reaction_distance_m']), role

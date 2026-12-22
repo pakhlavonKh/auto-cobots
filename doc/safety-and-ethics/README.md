@@ -24,7 +24,7 @@ Standard summaries: [`ref/standards/`](../../ref/standards/README.md).
 
 | # | Finding | Severity | Recommendation |
 |---|---|---|---|
-| F1 | In the `default` and `cautious` profiles `UNKNOWN` may drive faster than `child` (0.30 vs 0.28 m/s, 0.22 vs 0.20 m/s); its margin is equal | medium | `UNKNOWN` should take the minimum speed and maximum margin of all roles in every profile (follow-up issue) |
+| F1 | In the `default` and `cautious` profiles `UNKNOWN` could drive faster than `child` (0.30 vs 0.28 m/s, 0.22 vs 0.20 m/s) | medium | **fixed:** `UNKNOWN` now takes the minimum speed and the maximum margin and reaction distance of all roles in every profile; `test_unknown_is_the_most_protective_role_in_every_profile` |
 | F2 | The only *unsafe* misclassification is "someone is taken for a `worker`" (margin 0.50 m instead of ≥ 0.70 m); a hi-vis vest is the strongest cue for it | high | treat `worker` as an opt-in role (badge or zone based) on a real site; do not lower margins on appearance alone |
 | F3 | The deterministic layer has no person-speed term (ISO/TS 15066 S_h) | medium | keep `use_risk` on in human areas; add an S_h term with a bounded person speed |
 | F4 | `bag_profile:=full` records raw RGB-D images of people | medium (real sites) | keep `light` as default; on a real site, `full` needs a DPIA, signage and a short retention period |

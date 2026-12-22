@@ -47,7 +47,7 @@ DEFAULT_ROLES = {
     'worker': RoleRule(0.50, 0.55, 1.50),
     'visitor': RoleRule(0.70, 0.40, 2.00),
     'child': RoleRule(1.00, 0.28, 2.50),
-    'unknown': RoleRule(1.00, 0.30, 2.50),
+    'unknown': RoleRule(1.00, 0.28, 2.50),   # = most protective role (#59 F1)
 }
 
 

@@ -112,16 +112,13 @@ def test_unknown_margin_is_the_widest(profiles):
             assert unknown['reaction_distance_m'] >= rule['reaction_distance_m'], (name, role)
 
 
-def test_finding_f1_is_documented_while_it_exists(repo_root, profiles):
-    """F1: UNKNOWN may drive faster than child. Once fixed, update the documents and this test."""
-    gap = [name for name, p in profiles.items()
-           if p['roles']['unknown']['max_speed_mps'] > min(r['max_speed_mps']
-                                                          for r in p['roles'].values())]
+def test_finding_f1_is_fixed_and_documented(repo_root, profiles):
+    """F1 (fixed): UNKNOWN is never faster than any role; the documents say so."""
+    for name, p in profiles.items():
+        speeds = [r['max_speed_mps'] for r in p['roles'].values()]
+        assert p['roles']['unknown']['max_speed_mps'] == min(speeds), name
     readme = read(repo_root, DOC, 'README.md')
-    if gap:
-        assert '| F1 |' in readme and all(g in readme for g in ('default', 'cautious'))
-    assert sorted(gap) == ['cautious', 'default'], \
-        f'F1 changed ({gap}): update doc/safety-and-ethics (README, bias, matrix T10)'
+    assert '| F1 |' in readme and '**fixed:**' in readme
 
 
 def test_default_numbers_in_bias_doc(repo_root, profiles):
