@@ -18,9 +18,9 @@ profiles:
         safety_margin_m: 1.00
         max_speed_mps: 0.28
         reaction_distance_m: 2.50
-      unknown:
+      unknown:                 # most protective role: low confidence / occluded persons (#59 F1)
         safety_margin_m: 1.00
-        max_speed_mps: 0.30
+        max_speed_mps: 0.28
         reaction_distance_m: 2.50
 
   cautious:
@@ -39,9 +39,9 @@ profiles:
         safety_margin_m: 1.30
         max_speed_mps: 0.20
         reaction_distance_m: 3.00
-      unknown:
+      unknown:                 # most protective role (#59 F1)
         safety_margin_m: 1.30
-        max_speed_mps: 0.22
+        max_speed_mps: 0.20
         reaction_distance_m: 3.00
 
   child_zone:
@@ -60,7 +60,7 @@ profiles:
         safety_margin_m: 1.50
         max_speed_mps: 0.18
         reaction_distance_m: 3.50
-      unknown:
+      unknown:                 # most protective role (#59 F1)
         safety_margin_m: 1.50
         max_speed_mps: 0.18
         reaction_distance_m: 3.50

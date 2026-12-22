@@ -25,7 +25,7 @@ The cues are combined into a probability over the four roles. Detector confidenc
 | worker | 0.50 m | 0.55 m/s | 1.50 m |
 | visitor | 0.70 m | 0.40 m/s | 2.00 m |
 | child | 1.00 m | 0.28 m/s | 2.50 m |
-| **UNKNOWN** | **1.00 m** | 0.30 m/s | 2.50 m |
+| **UNKNOWN** | **1.00 m** | **0.28 m/s** | 2.50 m |
 
 The deterministic safety layer does **not** use roles. Whatever the role, the robot cannot drive faster than its stopping distance to the nearest LiDAR return allows.
 
@@ -37,7 +37,7 @@ Rows give the true person, columns the predicted role, and cells the effect on p
 |---|---|---|---|---|
 | **worker** | ✓ | more cautious (slower) | more cautious | more cautious |
 | **visitor** | ⚠ **less** protection (0.50 vs 0.70 m) | ✓ | more cautious | more cautious |
-| **child** | ⛔ **much less** protection (0.50 vs 1.00 m, 0.55 vs 0.28 m/s) | ⚠ less (0.70 vs 1.00 m) | ✓ | same margin, speed +0.02 m/s (F1) |
+| **child** | ⛔ **much less** protection (0.50 vs 1.00 m, 0.55 vs 0.28 m/s) | ⚠ less (0.70 vs 1.00 m) | ✓ | ✓ same protection (`UNKNOWN` = most protective role) |
 
 Two conclusions follow:
 
@@ -70,14 +70,14 @@ Two conclusions follow:
 | Below 0.60 confidence → `UNKNOWN` | `person_type.yaml` | `test_low_confidence_and_occlusion_fallback_to_unknown` |
 | Occlusion and coasting reduce confidence instead of keeping a stale label | `classifier.py` | same |
 | A single-frame glitch cannot flip a role (temporal EMA) | `classifier.py` | `test_temporal_smoothing_resists_single_frame_glitch` |
-| `UNKNOWN` margin = child margin (1.0 m default, 1.3 m cautious, 1.5 m child_zone) | `behavior_profiles.yaml` | `test_default_margins_match_safety_spec` |
+| `UNKNOWN` is the most protective role in every profile: widest margin (1.0 / 1.3 / 1.5 m), longest reaction distance, lowest speed (0.28 / 0.20 / 0.18 m/s) | `behavior_profiles.yaml` | `test_default_margins_match_safety_spec`, `test_unknown_is_the_most_protective_role_in_every_profile` |
 | Risk depends on role only as an *extra* factor; HIGH risk caps at 0.25 m/s, below every role speed | `risk`, `safety_layer` | `test_risk_config_matches_risk_node_and_profiles`, `test_role_sensitivity_and_dominant_track_selection` |
 | Roles never reach the deterministic layer | `safety_layer` | `test_no_learned_models_in_safety_layer` |
 | The site can switch the whole robot to `cautious` or `child_zone` | `/safety/set_behavior_profile`, Control Center | `test_live_profile_switching_and_invalid_profile_rejection` |
 
 ### Recommendations
 
-1. **F1:** make `UNKNOWN` the most protective role in **every** profile. Its speed should be the minimum of all roles, not 0.30 vs 0.28 m/s. Add a test.
+1. **F1 (done):** `UNKNOWN` is now the most protective role in every profile. Its speed was 0.30 m/s against 0.28 m/s for `child` (`default`) and 0.22 against 0.20 m/s (`cautious`). A test keeps it that way.
 2. **F2:** on a real site, grant `worker` only from a non-visual, opt-in signal (a badge beacon, or a worker-only zone), never from clothing alone. Otherwise use `visitor` as the minimum.
 3. Before any real deployment, evaluate the classifier per subgroup (height, clothing, lighting, mobility aids) and report the confusion matrices.
 4. Keep the role **out of all user-facing judgement**. Explanations currently name the role, for example the `YIELD_TO_CHILD` reason and its sentence. A real deployment should prefer neutral wording such as *"Yielding: person in a protected category"*.
